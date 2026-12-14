@@ -31,6 +31,79 @@
     scene.add(sunLight);
     scene.add(sunLight.target);
 
+    // Gradient sky dome - a big inward-facing sphere with a cheap vertical
+    // gradient shader (no canvas redraw cost, just two colour uniforms), so
+    // the sky has some depth instead of being one flat background colour.
+    // It re-centres on the player every frame so it's never left behind as
+    // you roam the map; applyTime() keeps its colours in step with day/night.
+    const skyUniforms = {
+      topColor: { value: new THREE.Color(0x4a90d9) },
+      bottomColor: { value: new THREE.Color(0x9ad8ff) },
+      offset: { value: 20 },
+      exponent: { value: 0.7 }
+    };
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(300, 20, 14),
+      new THREE.ShaderMaterial({
+        uniforms: skyUniforms,
+        vertexShader:
+          "varying vec3 vWorldPosition;" +
+          "void main() {" +
+          "  vec4 wp = modelMatrix * vec4(position, 1.0);" +
+          "  vWorldPosition = wp.xyz;" +
+          "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);" +
+          "}",
+        fragmentShader:
+          "uniform vec3 topColor;" +
+          "uniform vec3 bottomColor;" +
+          "uniform float offset;" +
+          "uniform float exponent;" +
+          "varying vec3 vWorldPosition;" +
+          "void main() {" +
+          "  float h = normalize(vWorldPosition + vec3(0.0, offset, 0.0)).y;" +
+          "  gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0)), 1.0);" +
+          "}",
+        side: THREE.BackSide,
+        fog: false,
+        depthWrite: false
+      })
+    );
+    sky.renderOrder = -1;
+    scene.add(sky);
+
+    // Slow drifting clouds - a handful of simple puffy clusters (a few
+    // flattened spheres each), cheap enough to not need their own shadows.
+    const clouds = [];
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, fog: true });
+    function makeCloud(x, y, z) {
+      const g = new THREE.Group();
+      const puffs = 3 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < puffs; i++) {
+        const r = 3 + Math.random() * 2.4;
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), cloudMat);
+        puff.position.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 5);
+        puff.scale.y = 0.55;
+        puff.castShadow = false;
+        puff.receiveShadow = false;
+        g.add(puff);
+      }
+      g.position.set(x, y, z);
+      g.userData.speed = 0.35 + Math.random() * 0.5;
+      scene.add(g);
+      clouds.push(g);
+      return g;
+    }
+    for (let i = 0; i < 12; i++) {
+      makeCloud(-100 + Math.random() * 580, 55 + Math.random() * 20, -50 + Math.random() * 160);
+    }
+    const CLOUD_FIELD = { minX: -140, maxX: 520 };
+    function updateClouds(dt) {
+      clouds.forEach((cl) => {
+        cl.position.x += cl.userData.speed * dt;
+        if (cl.position.x > CLOUD_FIELD.maxX) cl.position.x = CLOUD_FIELD.minX;
+      });
+    }
+
     // Procedural Textures
     function makeStudTexture(baseColour, studColour) {
       const c = document.createElement("canvas");
@@ -73,6 +146,156 @@
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // ---- A small library of neutral, tileable canvas textures for surface
+    // detail (grass, paving, asphalt, brick, wood plank, roof tile). Each one
+    // is drawn in light/neutral greys so a material's own .color still tints
+    // it - the same texture works under any house's colour, keeping this
+    // reusable for the per-house variety work that comes in a later pass.
+    function makeGrassTexture() {
+      const size = 128;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#67b659";
+      ctx.fillRect(0, 0, size, size);
+      for (let i = 0; i < 220; i++) {
+        const x = Math.random() * size, y = Math.random() * size;
+        ctx.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.05)" : "rgba(10,60,10,0.07)";
+        ctx.beginPath();
+        ctx.ellipse(x, y, 2.5 + Math.random() * 2, 1.1 + Math.random(), Math.random() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(25,80,25,0.2)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 70; i++) {
+        const x = Math.random() * size, y = Math.random() * size;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (Math.random() - 0.5) * 3, y - 4 - Math.random() * 3);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makePavingTexture() {
+      const size = 128;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#cacaca";
+      ctx.fillRect(0, 0, size, size);
+      ctx.strokeStyle = "rgba(0,0,0,0.12)";
+      ctx.lineWidth = 2;
+      const slab = size / 3;
+      for (let x = 0; x <= size; x += slab) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, size);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= size; y += slab) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(size, y);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 40; i++) {
+        ctx.fillStyle = "rgba(0,0,0,0.045)";
+        ctx.beginPath();
+        ctx.arc(Math.random() * size, Math.random() * size, 1 + Math.random() * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeAsphaltTexture() {
+      const size = 128;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#3a3d42";
+      ctx.fillRect(0, 0, size, size);
+      for (let i = 0; i < 480; i++) {
+        const v = 18 + Math.random() * 28;
+        ctx.fillStyle = "rgba(" + v + "," + v + "," + (v + 4) + ",0.5)";
+        ctx.fillRect(Math.random() * size, Math.random() * size, 1, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeBrickTexture() {
+      const size = 128;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#b3b3b3"; // mortar - the building's own colour tints all of this
+      ctx.fillRect(0, 0, size, size);
+      const rows = 8, bw = size / 4, bh = size / rows;
+      ctx.fillStyle = "#e2e2e2";
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * (bw / 2);
+        for (let x = -bw; x < size + bw; x += bw) {
+          ctx.fillRect(x + offset + 1, r * bh + 1, bw - 2, bh - 2);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makePlankTexture() {
+      const size = 128;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#d6d6d6";
+      ctx.fillRect(0, 0, size, size);
+      const planks = 6, ph = size / planks;
+      for (let i = 0; i < planks; i++) {
+        ctx.fillStyle = i % 2 ? "#cccccc" : "#dadada";
+        ctx.fillRect(0, i * ph, size, ph - 2);
+        ctx.strokeStyle = "rgba(0,0,0,0.05)";
+        for (let g = 0; g < 3; g++) {
+          const gy = i * ph + 3 + g * (ph / 4);
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(size, gy + (Math.random() - 0.5) * 4);
+          ctx.stroke();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeRoofTileTexture() {
+      const size = 128;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#cfcfcf";
+      ctx.fillRect(0, 0, size, size);
+      const rows = 8, rh = size / rows, scallop = size / 10;
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * scallop;
+        ctx.fillStyle = r % 2 ? "#c2c2c2" : "#d8d8d8";
+        for (let x = -scallop * 2; x < size + scallop * 2; x += scallop * 2) {
+          ctx.beginPath();
+          ctx.arc(x + offset, r * rh, scallop, 0, Math.PI, false);
+          ctx.fill();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       return tex;
     }
 
@@ -127,7 +350,7 @@
     }
 
     // Blank Starter Baseplate
-    const grassTex = makeStudTexture("#5ea84f", "#68b558");
+    const grassTex = makeGrassTexture();
     grassTex.repeat.set(200, 90);
     const groundMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.9 });
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 320), groundMat);
@@ -137,8 +360,12 @@
     scene.add(ground);
 
     // Neighbourhood Road, Kerbs, Pavement and Walkway
-    const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x35383d, roughness: 0.92 });
-    const pavementMat = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, roughness: 0.85 });
+    const asphaltTex = makeAsphaltTexture();
+    asphaltTex.repeat.set(140, 2);
+    const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x35383d, roughness: 0.92, map: asphaltTex });
+    const pavementTex = makePavingTexture();
+    pavementTex.repeat.set(90, 1.2);
+    const pavementMat = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, roughness: 0.85, map: pavementTex });
     const kerbMat = new THREE.MeshStandardMaterial({ color: 0xb3b7be, roughness: 0.8 });
     const dashMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.6 });
 
@@ -1468,6 +1695,10 @@
     const SKY_NIGHT = new THREE.Color(0x11182b);
     const SKY_DUSK = new THREE.Color(0xffa27a);
     const _sky = new THREE.Color();
+    const SKY_TOP_DAY = new THREE.Color(0x4a90d9);
+    const SKY_TOP_NIGHT = new THREE.Color(0x05060e);
+    const SKY_TOP_DUSK = new THREE.Color(0x7a5a8a);
+    const _skyTop = new THREE.Color();
     let lastClockText = "";
 
     // Day 1 is a Friday. The concert hall is open every day
@@ -1506,6 +1737,10 @@
       _sky.copy(SKY_NIGHT).lerp(SKY_DAY, d).lerp(SKY_DUSK, 4 * d * (1 - d) * 0.5);
       scene.background.copy(_sky);
       scene.fog.color.copy(_sky);
+      _skyTop.copy(SKY_TOP_NIGHT).lerp(SKY_TOP_DAY, d).lerp(SKY_TOP_DUSK, 4 * d * (1 - d) * 0.5);
+      skyUniforms.bottomColor.value.copy(_sky);
+      skyUniforms.topColor.value.copy(_skyTop);
+      sky.position.set(player.position.x, 0, player.position.z);
       sunLight.intensity = mix(0.12, 0.95, d);
       hemiLight.intensity = mix(0.22, 0.75, d);
       streetLight.intensity = mix(2.4, 0.6, d);
@@ -2581,6 +2816,28 @@
       const zBase = o.zBase || [6, 32]; // [south-row z, north-row z] - which road this building faces
       const zf = (lz) => (flip ? zBase[1] + lz : zBase[0] - lz);
       const zc = zf(D / 2);
+      // A light brick texture on the walls and roof tiles on the roof, tinted
+      // by this building's own colours - applies everywhere automatically,
+      // ahead of the per-house architecture/colour pass that comes later.
+      // o.wall is cloned so this building's texture scale doesn't leak onto
+      // another building sharing the same colour; roofBoxMat is its own clone
+      // too, kept separate from o.trim (which is still used, untextured, for
+      // the thin corner posts further down).
+      if (o.wall) {
+        o.wall = o.wall.clone();
+        o.wall.map = makeBrickTexture();
+        o.wall.map.repeat.set(Math.max(2, Math.round(W / 2.6)), 2);
+      }
+      let roofBoxMat = o.trim;
+      if (o.pitch) {
+        o.pitch = o.pitch.clone();
+        o.pitch.map = makeRoofTileTexture();
+        o.pitch.map.repeat.set(3, 3);
+      } else if (o.trim) {
+        roofBoxMat = o.trim.clone();
+        roofBoxMat.map = makeRoofTileTexture();
+        roofBoxMat.map.repeat.set(Math.max(2, Math.round(W / 2.4)), Math.max(2, Math.round(D / 2.4)));
+      }
       const fTex = makeTileTexture(o.floor[0], o.floor[1]);
       fTex.repeat.set(W / 2, D / 2);
       addBox(W + 0.4, 0.2, D + 0.4, X, 0.1, zc, new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.6 }), { castShadow: false });
@@ -2611,7 +2868,7 @@
         scene.add(r);
         if (o.sign) makeSignBoard([o.sign], 3.6, 0.74, o.signBg, o.signFg, 58, X, 4.95, zf(-0.3), flip);
       } else {
-        addBox(W + 1.4, 0.9, D + 1.4, X, 6.35, zc, o.trim);
+        addBox(W + 1.4, 0.9, D + 1.4, X, 6.35, zc, roofBoxMat);
         if (o.sign) makeSignBoard([o.sign], o.signW || 8, 1.5, o.signBg, o.signFg, o.signSize || 66, X, 6.55, zf(-0.85), flip);
       }
       if (o.awning) {
@@ -10959,6 +11216,7 @@
       updateLife(dt);
       if (!sleeping) advanceTime((dt / DAY_SECONDS) * 24);
       applyTime();
+      updateClouds(dt);
       paneMat.emissiveIntensity = isNight ? 0.9 : 0;
 
       if (sitting) {
