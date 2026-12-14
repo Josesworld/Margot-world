@@ -2517,6 +2517,15 @@
 
     // Tables and chairs you can sit on
     const seats = [];
+    // Phase 6 interactive-object registries: a room light switch toggles
+    // the point light it's wired to; a bounce spot gives the player a big
+    // jump when pressed (a "bouncy bed"); a cycling TV's screen material
+    // has its hue advanced every frame in updateExtras(); a swing door
+    // eases open as the player nears its hinge and closes behind them.
+    const lightSwitches = [];
+    const bounceBeds = [];
+    const cyclingTVs = [];
+    const swingDoors = [];
     const chairSeatMat = new THREE.MeshStandardMaterial({ color: 0xff8fc0, roughness: 0.6 });
     function addChair(x, floorY, z, heading) {
       const g = new THREE.Group();
@@ -2909,6 +2918,10 @@
       const doorH = 4.2;
       const lintelH = wallTop - doorH;
       addBox(doorW, lintelH, t, X, doorH + lintelH / 2, zf(0), o.wall, S);
+      // A swinging door across most of the opening, hinged on one side,
+      // that eases open as Margot approaches and closes again once she
+      // moves off.
+      addSwingDoor(X - doorW / 2 + 0.15, zf(0), doorW - 0.3, doorH - 0.3, o.trim || trimWhite, 1, 4.2);
       const fasciaY = wallTop + 0.15;
       addBox(W + 1.2, 0.3, D + 1.2, X, fasciaY, zc, trimWhite, { camBlock: true });
       const roofBoxY = fasciaY + 0.15 + 0.45;
@@ -3099,6 +3112,22 @@
       canvas.rotation.y = rotY;
     }
 
+    // A single door leaf, hinged at (hingeX, hingeZ), that eases open as
+    // the player comes within `reach` and swings shut again once they
+    // leave - checked every frame in updateExtras(). openSign picks which
+    // side of the hinge the leaf (and its swing) extends toward.
+    function addSwingDoor(hingeX, hingeZ, width, height, mat, openSign, reach) {
+      const pivot = new THREE.Group();
+      pivot.position.set(hingeX, height / 2, hingeZ);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.08), mat);
+      door.position.x = openSign * width / 2;
+      door.castShadow = true;
+      pivot.add(door);
+      scene.add(pivot);
+      swingDoors.push({ pivot, x: hingeX, z: hingeZ, openAngle: openSign * -1.1, reach: reach || 4.2, angle: 0 });
+      return pivot;
+    }
+
     function furnishHouse(B, accentHex) {
       const acc = M(accentHex);
       const L = -B.W / 2, R = B.W / 2;
@@ -3124,6 +3153,29 @@
       // this house's own accent colour so each house keeps its own feel.
       addFramedPicture(B.X - 2.5, 3.3, B.zf(B.D - 0.08), accentHex);
       addFairyLights(B.X, 4.6, B.zf(0.3), B.W - 4, "x", 0xffd98a);
+
+      // Phase 6 interactive touches, all in this house's own accent colour.
+      // A bouncy bed: pressing E on the existing bed gives Margot a big jump.
+      bounceBeds.push({ x: B.X + L + 2.4, z: B.zf(B.D - 2.4) });
+      // A sittable sofa, on top of the existing sofa seat box.
+      seats.push({ x: B.X + R - 2.7, z: B.zf(B.D - 1.3), y: 0.98, heading: flipAwareHeading(B) });
+      // A TV on the back wall, opposite the sofa, forever cycling colour.
+      const screenMat = new THREE.MeshStandardMaterial({ color: 0x222233, emissive: 0x222233, emissiveIntensity: 0.7 });
+      B.box(2.2, 1.3, 0.1, L + 2.2, 2.4, B.D - 0.08, screenMat, { castShadow: false });
+      B.box(2.4, 1.5, 0.08, L + 2.2, 2.4, B.D - 0.14, trimWhite, { castShadow: false });
+      cyclingTVs.push({ mat: screenMat, hue: Math.random() });
+      // A light switch by the front door, wired to its own room light -
+      // independent of the day/night cycle, so it stays how it's left.
+      B.box(0.3, 0.42, 0.08, -B.W / 2 + 1.5, 1.3, 0.12, trimWhite, { castShadow: false });
+      const roomLight = new THREE.PointLight(0xfff0f0, 0.8, 15, 1.4);
+      roomLight.position.set(B.X, 4.8, B.zf(B.D / 2));
+      scene.add(roomLight);
+      lightSwitches.push({ x: B.X - B.W / 2 + 1.5, z: B.zf(0.15), on: true, light: roomLight, onIntensity: 0.8 });
+    }
+    // A reasonable, approximate facing for sitting on a house's own sofa -
+    // precise orientation doesn't matter much for a quick sit-down.
+    function flipAwareHeading(B) {
+      return B.flip ? 0 : Math.PI;
     }
 
     function shopFittings(B, counterMat2, goods) {
@@ -10407,6 +10459,18 @@
       return "Press " + key + " to say hello to the delivery man";
     }
     function updateExtras(dt) {
+      for (let i = 0; i < cyclingTVs.length; i++) {
+        const tv = cyclingTVs[i];
+        tv.hue = (tv.hue + dt * 0.12) % 1;
+        tv.mat.color.setHSL(tv.hue, 0.75, 0.55);
+        tv.mat.emissive.setHSL(tv.hue, 0.75, 0.32);
+      }
+      for (let i = 0; i < swingDoors.length; i++) {
+        const sd = swingDoors[i];
+        const near = Math.hypot(player.position.x - sd.x, player.position.z - sd.z) < sd.reach;
+        const targetAngle = near ? sd.openAngle : 0;
+        sd.pivot.rotation.y += (targetAngle - sd.pivot.rotation.y) * Math.min(1, dt * 5);
+      }
       for (let i = 0; i < confetti.length; i++) {
         const c = confetti[i];
         if (c.life <= 0) continue;
@@ -11293,6 +11357,12 @@
       for (let i = 0; i < seats.length; i++) {
         consider({ type: "sit", seat: seats[i] }, d2(seats[i].x, seats[i].z), 2.3);
       }
+      for (let i = 0; i < lightSwitches.length; i++) {
+        consider({ type: "lightswitch", sw: lightSwitches[i] }, d2(lightSwitches[i].x, lightSwitches[i].z), 2.2);
+      }
+      for (let i = 0; i < bounceBeds.length; i++) {
+        consider({ type: "bounce", bed: bounceBeds[i] }, d2(bounceBeds[i].x, bounceBeds[i].z), 2.6);
+      }
       for (let i = 0; i < placed.length; i++) {
         if (FURN[placed[i].id].lamp) consider({ type: "lamp", item: placed[i] }, d2(placed[i].x, placed[i].z), 2.6);
       }
@@ -11358,7 +11428,13 @@
       }
       else if (target.type === "talk") startConvo(target.npc);
       else if (target.type === "sit") sitting = target.seat;
-      else if (target.type === "lamp") {
+      else if (target.type === "lightswitch") {
+        target.sw.on = !target.sw.on;
+        target.sw.light.intensity = target.sw.on ? target.sw.onIntensity : 0;
+      } else if (target.type === "bounce") {
+        velocity.y = 16;
+        onGround = false;
+      } else if (target.type === "lamp") {
         target.item.on = !target.item.on;
         refreshLamps();
       } else if (target.type === "dance") startDance();
@@ -11395,6 +11471,8 @@
         case "shop": return target.spot.kind === "cafe" && !cafeServing() ? cafeClosedText() : "Press " + key + " to " + target.spot.label;
         case "talk": return "Press " + key + " to Chat with " + target.npc.name;
         case "sit": return "Press " + key + " to Sit";
+        case "lightswitch": return "Press " + key + " to switch the light " + (target.sw.on ? "off" : "on");
+        case "bounce": return "Press " + key + " to bounce on the bed!";
         case "lamp": return "Press " + key + " to switch the light " + (target.item.on ? "off" : "on");
         case "dance": return "Press " + key + " to Dance (best score " + (social.danceBest || 0) + ")";
         case "quiz": return "";
