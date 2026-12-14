@@ -3334,6 +3334,43 @@
     // Simple shiny coin prop, shared by the Obby's prize pile and Squishie Rain
     const rainCoinGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.1, 14);
     const rainCoinMat = new THREE.MeshStandardMaterial({ color: 0xffd21f, metalness: 0.6, roughness: 0.3, emissive: 0x7a5a00, emissiveIntensity: 0.3 });
+    // The coin stands on its edge (radius 0.4), so its resting height needs to
+    // clear the ground by at least that much, or it looks half-buried.
+    const COIN_FLOAT_Y = 0.52;
+
+    // A lightweight, generic pool of collectible world coins: hover in place,
+    // spin like a Sonic ring, and vanish with a chime the instant Margot runs
+    // into one - no button press needed, just like the real thing.
+    const worldCoins = [];
+    function addWorldCoin(x, y, z, value) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, y, z);
+      const m = new THREE.Mesh(rainCoinGeo, rainCoinMat);
+      m.rotation.x = Math.PI / 2;
+      m.castShadow = true;
+      pivot.add(m);
+      scene.add(pivot);
+      const entry = { pivot, baseY: y, value: value || 5, collected: false, t: Math.random() * Math.PI * 2 };
+      worldCoins.push(entry);
+      return entry;
+    }
+    function updateWorldCoins(dt) {
+      for (let i = 0; i < worldCoins.length; i++) {
+        const c = worldCoins[i];
+        if (c.collected) continue;
+        c.t += dt;
+        c.pivot.rotation.y += dt * 3.2;
+        c.pivot.position.y = c.baseY + Math.sin(c.t * 2.4) * 0.1;
+        const dist = Math.hypot(player.position.x - c.pivot.position.x, player.position.z - c.pivot.position.z);
+        if (dist < 1.3 && Math.abs(player.position.y - c.baseY) < 2.4) {
+          c.collected = true;
+          c.pivot.visible = false;
+          coins += c.value;
+          renderHotbar();
+          tone("triangle", 1400, 1900, 0.12, 0.08);
+        }
+      }
+    }
 
     // ---- The Obby: a little jump course behind the Arcade, with a prize at the top ----
     // Shorter hops, bigger platforms, a gentler climb per step - easier to land
@@ -3356,10 +3393,7 @@
     const obbySignPost = addBox(0.1, 3, 0.1, OBBY_TOP.x - 3, OBBY_TOP.h + 1.5, OBBY_TOP.z - 3, lampMetalMat, { solid: false, castShadow: false });
     makeSignBoard(["Obby"], 2.4, 0.7, "#ff2fb0", "#ffffff", 60, OBBY_TOP.x - 3, OBBY_TOP.h + 3, OBBY_TOP.z - 3, false);
     for (let i = 0; i < 6; i++) {
-      const m = new THREE.Mesh(rainCoinGeo, rainCoinMat);
-      m.rotation.x = Math.PI / 2;
-      m.position.set(OBBY_TOP.x + (i % 3 - 1) * 0.7, OBBY_TOP.h + 0.16, OBBY_TOP.z + (Math.floor(i / 3) - 0.5) * 0.7);
-      scene.add(m);
+      addWorldCoin(OBBY_TOP.x + (i % 3 - 1) * 0.7, OBBY_TOP.h + COIN_FLOAT_Y, OBBY_TOP.z + (Math.floor(i / 3) - 0.5) * 0.7, 3);
     }
     const obbyGold = new THREE.MeshStandardMaterial({ color: 0xf7d060, metalness: 0.75, roughness: 0.25 });
     const obbyTrophyModel = new THREE.Group();
@@ -10521,11 +10555,16 @@
     function updateSquishieRain(dt) {
       townEvent.drops.forEach((d) => {
         if (d.collected) return;
-        if (d.m.position.y > 0.3) {
+        if (d.m.position.y > COIN_FLOAT_Y) {
           d.vy -= 28 * dt;
-          d.m.position.y = Math.max(0.3, d.m.position.y + d.vy * dt);
-          d.m.rotation.z += dt * 5;
+          d.m.position.y = Math.max(COIN_FLOAT_Y, d.m.position.y + d.vy * dt);
+        } else {
+          // Landed: a gentle Sonic-ring hover, floating clear of the ground
+          // instead of resting half-sunk into it.
+          d.bob = (d.bob || 0) + dt * 2.4;
+          d.m.position.y = COIN_FLOAT_Y + Math.sin(d.bob) * 0.08;
         }
+        d.m.rotation.z += dt * 5;
         const dist = Math.hypot(player.position.x - d.m.position.x, player.position.z - d.m.position.z);
         if (dist < COIN_MAGNET_RANGE) {
           // Magnetic pull: the closer Margot gets, the faster it zips toward her,
@@ -11503,6 +11542,7 @@
       updateExtras(dt);
       updateTownEvents(dt);
       updateObby(dt);
+      updateWorldCoins(dt);
       updateSpinWheel(dt);
       if (trade && talkingTo !== trade.npc) closeTrade();
       if (cabinetOpen && Math.hypot(player.position.x - cabCur.x, player.position.z - cabCur.z) > 8) closeCabinet();
