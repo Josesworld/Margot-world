@@ -2812,19 +2812,35 @@
 
     // A simple building you can walk into. Local z runs from the front wall (0) to the back (D).
     function makeBuilding(X, flip, o) {
-      const W = o.W, D = o.D, S = { solid: true, camBlock: true };
-      const zBase = o.zBase || [6, 32]; // [south-row z, north-row z] - which road this building faces
-      const zf = (lz) => (flip ? zBase[1] + lz : zBase[0] - lz);
-      const zc = zf(D / 2);
+      const S = { solid: true, camBlock: true };
       // This house's own architectural style (roof shape, porch, shutters,
-      // corner-post shape), looked up by name - falls back to the existing
-      // look (hip roof, square posts, no porch/shutters) for anything not
-      // in the table, such as shops, the school, or the Arcade.
+      // corner-post shape, and a scale-up), looked up by name - falls back
+      // to the existing look and size for anything not in the table, such
+      // as shops, the school, or the Arcade.
+      const inStyleTable = Object.prototype.hasOwnProperty.call(HOUSE_STYLES, o.name || "");
       const hStyle = HOUSE_STYLES[o.name] || {};
       const roofStyle = o.roofStyle || hStyle.roofStyle || "hip";
       const cornerStyle = o.cornerStyle || hStyle.cornerStyle || "square";
       const shutterHex = o.shutters !== undefined ? o.shutters : hStyle.shutters;
       const hasPorch = o.porch !== undefined ? o.porch : !!hStyle.porch;
+      // Phase 4: every named house gets a bit more floor space and a
+      // taller ceiling than the shared default, so houses read as roomier
+      // without changing anything's relative layout - furnishHouse() places
+      // pieces off B.W/B.D, so the extra space just opens up more room
+      // around them rather than causing any overlap.
+      const wBonus = o.wBonus !== undefined ? o.wBonus : inStyleTable ? 2 : 0;
+      const dBonus = o.dBonus !== undefined ? o.dBonus : inStyleTable ? 1.5 : 0;
+      const wallHBonus = o.wallHBonus !== undefined ? o.wallHBonus : inStyleTable ? 1.2 : 0;
+      const W = o.W + wBonus, D = o.D + dBonus;
+      // wallH/wallY shadow the module-level constants of the same name for
+      // this building only - every other building (shops, school, Margot's
+      // own bespoke house) keeps reading the original, unshadowed 5.4.
+      const wallH = 5.4 + wallHBonus;
+      const wallY = 0.2 + wallH / 2;
+      const wallTop = 0.2 + wallH;
+      const zBase = o.zBase || [6, 32]; // [south-row z, north-row z] - which road this building faces
+      const zf = (lz) => (flip ? zBase[1] + lz : zBase[0] - lz);
+      const zc = zf(D / 2);
       // A light brick texture on the walls and roof tiles on the roof, tinted
       // by this building's own colours - applies everywhere automatically,
       // ahead of the per-house architecture/colour pass that comes later.
@@ -2880,38 +2896,47 @@
           addBox(0.5, wallH, 0.5, cornerX, wallY, zf(D + 0.05), o.trim);
         }
       });
-      addBox(doorW, 1.4, t, X, 4.9, zf(0), o.wall, S);
-      addBox(W + 1.2, 0.3, D + 1.2, X, 5.75, zc, trimWhite, { camBlock: true });
+      // The door opening stays a fixed, walkable height regardless of
+      // ceiling height; the lintel above it stretches to fill whatever gap
+      // is left up to this building's own (possibly taller) wall top.
+      const doorH = 4.2;
+      const lintelH = wallTop - doorH;
+      addBox(doorW, lintelH, t, X, doorH + lintelH / 2, zf(0), o.wall, S);
+      const fasciaY = wallTop + 0.15;
+      addBox(W + 1.2, 0.3, D + 1.2, X, fasciaY, zc, trimWhite, { camBlock: true });
+      const roofBoxY = fasciaY + 0.15 + 0.45;
+      const coneY = fasciaY + 0.15 + 1.9;
+      const pitchedSignY = doorH + 0.75;
       if (o.pitch && roofStyle === "gable") {
-        addGableRoof(X, zc, W, D, o.pitch);
-        if (o.sign) makeSignBoard([o.sign], 3.6, 0.74, o.signBg, o.signFg, 58, X, 4.95, zf(-0.3), flip);
+        addGableRoof(X, zc, W, D, o.pitch, fasciaY);
+        if (o.sign) makeSignBoard([o.sign], 3.6, 0.74, o.signBg, o.signFg, 58, X, pitchedSignY, zf(-0.3), flip);
       } else if (o.pitch) {
         const r = new THREE.Mesh(new THREE.ConeGeometry((W + 2.4) / Math.SQRT2, 3.8, 4), o.pitch);
-        r.position.set(X, 7.8, zc);
+        r.position.set(X, coneY, zc);
         r.rotation.y = Math.PI / 4;
         r.scale.set(1, 1, (D + 2.4) / (W + 2.4));
         r.castShadow = true;
         scene.add(r);
-        if (o.sign) makeSignBoard([o.sign], 3.6, 0.74, o.signBg, o.signFg, 58, X, 4.95, zf(-0.3), flip);
+        if (o.sign) makeSignBoard([o.sign], 3.6, 0.74, o.signBg, o.signFg, 58, X, pitchedSignY, zf(-0.3), flip);
       } else {
-        addBox(W + 1.4, 0.9, D + 1.4, X, 6.35, zc, roofBoxMat);
-        if (o.sign) makeSignBoard([o.sign], o.signW || 8, 1.5, o.signBg, o.signFg, o.signSize || 66, X, 6.55, zf(-0.85), flip);
+        addBox(W + 1.4, 0.9, D + 1.4, X, roofBoxY, zc, roofBoxMat);
+        if (o.sign) makeSignBoard([o.sign], o.signW || 8, 1.5, o.signBg, o.signFg, o.signSize || 66, X, roofBoxY + 0.2, zf(-0.85), flip);
       }
       if (o.awning) {
         const aTex = makeTileTexture(o.awning[0], o.awning[1]);
         aTex.repeat.set(W / 2, 0.5);
-        addBox(W + 0.2, 0.14, 2.6, X, 4.75, zf(-1.2), new THREE.MeshStandardMaterial({ map: aTex, roughness: 0.7 })).rotation.x = flip ? -0.28 : 0.28;
+        addBox(W + 0.2, 0.14, 2.6, X, doorH + 0.55, zf(-1.2), new THREE.MeshStandardMaterial({ map: aTex, roughness: 0.7 })).rotation.x = flip ? -0.28 : 0.28;
       }
       if (hasPorch) {
         // A small gabled canopy over the door with two white support posts,
         // for houses whose style calls for a front porch.
         const aTex = makeTileTexture("#ffffff", "#f0f0f0");
         aTex.repeat.set(doorW / 1.4, 0.5);
-        addBox(doorW + 1.6, 0.14, 2.2, X, 4.55, zf(-1.0), new THREE.MeshStandardMaterial({ map: aTex, roughness: 0.6 })).rotation.x = flip ? -0.24 : 0.24;
+        addBox(doorW + 1.6, 0.14, 2.2, X, doorH + 0.35, zf(-1.0), new THREE.MeshStandardMaterial({ map: aTex, roughness: 0.6 })).rotation.x = flip ? -0.24 : 0.24;
         [-1, 1].forEach((s) => addBox(0.18, 3.1, 0.18, X + (s * doorW) / 2 + s * 0.3, 1.55, zf(-1.9), trimWhite, { castShadow: false }));
       }
       addBox(3.2, 0.12, 5, X, 0.06, zf(-2.5), pavementMat, { castShadow: false });
-      addBox(1.4, 0.14, 1.4, X, 5.55, zc, lampBulbMat, { castShadow: false });
+      addBox(1.4, 0.14, 1.4, X, wallTop - 0.05, zc, lampBulbMat, { castShadow: false });
       // Street dressing for every named house: a low picket fence either side
       // of the front walkway, a flowerbed in one corner, a bench in the
       // other. Driven entirely by this building's own W/doorW/zf, so it
@@ -2997,21 +3022,22 @@
     // A simple ridge-and-two-slopes gable roof, as an alternative to the
     // existing four-sided pyramid/hip roof, built from two tilted slabs
     // meeting at a ridge cap running along the building's width (X axis).
-    function addGableRoof(X, zc, W, D, mat) {
+    function addGableRoof(X, zc, W, D, mat, eaves) {
+      eaves = eaves === undefined ? 5.75 : eaves;
       const run = (D + 2.4) / 2;
       const rise = 2.6;
       const len = Math.sqrt(run * run + rise * rise);
       const ang = Math.atan2(rise, run);
       [-1, 1].forEach((s) => {
         const slab = new THREE.Mesh(new THREE.BoxGeometry(W + 2.6, 0.22, len), mat);
-        slab.position.set(X, 5.75 + rise / 2, zc + (s * run) / 2);
+        slab.position.set(X, eaves + rise / 2, zc + (s * run) / 2);
         slab.rotation.x = s * ang;
         slab.castShadow = true;
         scene.add(slab);
       });
-      addBox(W + 2.8, 0.3, 0.3, X, 5.75 + rise, zc, mat, { castShadow: false });
-      addBox(0.3, rise + 0.3, 0.3, X - (W + 2.6) / 2, 5.75 + rise / 2, zc, mat, { castShadow: false });
-      addBox(0.3, rise + 0.3, 0.3, X + (W + 2.6) / 2, 5.75 + rise / 2, zc, mat, { castShadow: false });
+      addBox(W + 2.8, 0.3, 0.3, X, eaves + rise, zc, mat, { castShadow: false });
+      addBox(0.3, rise + 0.3, 0.3, X - (W + 2.6) / 2, eaves + rise / 2, zc, mat, { castShadow: false });
+      addBox(0.3, rise + 0.3, 0.3, X + (W + 2.6) / 2, eaves + rise / 2, zc, mat, { castShadow: false });
     }
 
     function furnishHouse(B, accentHex) {
