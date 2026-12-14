@@ -85,6 +85,15 @@ changed. Walking, NPC routines, the speed trap, shops, school and jail were
 all re-tested against the new positions and work the same as before, just
 in new spots.
 
+The car is a bit quicker now too, and the speed trap has been split into
+two separate, easier zones spread along the road instead of one strict
+20mph zone: a 40mph zone nearer the café, then a 50mph zone further up
+towards the school. Each has just one sign and its own camera — go over
+the limit as you pass either camera and it's still a day in the cell, but
+there's much more room to drive normally without getting caught. The
+speedometer (top of the screen while driving) still shows your current
+mph the whole time.
+
 ## Adding a second world (e.g. for your son)
 
 1. Copy `worlds/margot/` to `worlds/<newname>/`.

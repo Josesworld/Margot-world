@@ -8045,7 +8045,7 @@
       awning: ["#1f3c88", "#ffffff"], sign: "POLICE", signW: 6, signSize: 80, signBg: "#1f3c88", signFg: "#ffffff"
     });
     const JAIL = {
-      fine: 30, bail: 25, limit: 20,
+      fine: 30, bail: 25,
       cell: { minX: JAIL_X + 2.5, maxX: JAIL_X + 5.7, minZ: station.zf(11.7), maxZ: station.zf(0.5) },
       inside: { x: JAIL_X + 4.0, z: station.zf(6) },                  // where Margot lands
       prisoner: [JAIL_X + 4.4, station.zf(3.2)],                      // where a locked up neighbour waits
@@ -8053,12 +8053,18 @@
       door: { x: JAIL_X + 3.0, z: station.zf(6) },
       desk: { x: JAIL_X - 3, z: station.zf(6.4) },
       window: { x: JAIL_X + 4.1, z: 8.0 },                            // outside, by the barred window
-      camX: 170, zoneA: 140, zoneB: 200
+      // Two separate speed zones spread along the road, each with its own
+      // single sign and its own camera - a gentler 40 zone nearer the
+      // café, then a 50 zone further up towards the school and hall.
+      zones: [
+        { limit: 40, camX: 170, zoneA: 140, zoneB: 200, signZ: 13.7, camZ: 24.3 },
+        { limit: 50, camX: 350, zoneA: 320, zoneB: 380, signZ: 13.7, camZ: 24.3 }
+      ]
     };
     const jailDoorCollider = { minX: JAIL_X + 2.05, maxX: JAIL_X + 2.35, minY: 0, maxY: 4.5, minZ: station.zf(7), maxZ: station.zf(5), active: false };
     let catchBoard = null;         // the "Catch of the Day" chalkboard
-    let camLamp = null;
-    const camDots = new THREE.Group();
+    let camLamps = [];
+    let camDotsArr = [];
     const jailSquirrel = new THREE.Group();
     (function () {
       const X = JAIL_X, zf = station.zf;
@@ -8152,52 +8158,57 @@
       colliders.push({ minX: X - 5.5, maxX: X - 2.7, minY: 0, maxY: 2.8, minZ: 8.3, maxZ: 8.7, active: true });
       catchBoard = { canvas: cc, tex, text: null };
 
-      // ---- The 20mph zone: one red and white sign where the zone starts, and a yellow speed camera in the middle ----
-      const sc = document.createElement("canvas");
-      sc.width = sc.height = 128;
-      const sx = sc.getContext("2d");
-      sx.fillStyle = "#ffffff";
-      sx.beginPath();
-      sx.arc(64, 64, 62, 0, Math.PI * 2);
-      sx.fill();
-      sx.strokeStyle = "#e0202f";
-      sx.lineWidth = 15;
-      sx.beginPath();
-      sx.arc(64, 64, 53, 0, Math.PI * 2);
-      sx.stroke();
-      sx.fillStyle = "#16181d";
-      sx.font = "bold 58px Arial, sans-serif";
-      sx.textAlign = "center";
-      sx.textBaseline = "middle";
-      sx.fillText("20", 64, 68);
-      const signMat = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(sc), roughness: 0.6 });
+      // ---- Two speed zones along the road, each with one red-and-white sign and its own yellow speed camera ----
       const discGeo = new THREE.CircleGeometry(0.75, 28);
-      [[JAIL.zoneA, 13.7]].forEach(([x, z]) => {
-        addBox(0.14, 3.4, 0.14, x, 1.7, z, lampMetalMat, { solid: true });
+      JAIL.zones.forEach((zone) => {
+        const sc = document.createElement("canvas");
+        sc.width = sc.height = 128;
+        const sx = sc.getContext("2d");
+        sx.fillStyle = "#ffffff";
+        sx.beginPath();
+        sx.arc(64, 64, 62, 0, Math.PI * 2);
+        sx.fill();
+        sx.strokeStyle = "#e0202f";
+        sx.lineWidth = 15;
+        sx.beginPath();
+        sx.arc(64, 64, 53, 0, Math.PI * 2);
+        sx.stroke();
+        sx.fillStyle = "#16181d";
+        sx.font = "bold 58px Arial, sans-serif";
+        sx.textAlign = "center";
+        sx.textBaseline = "middle";
+        sx.fillText(String(zone.limit), 64, 68);
+        const signMat = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(sc), roughness: 0.6 });
+        const signX = zone.zoneA, signZ = zone.signZ;
+        addBox(0.14, 3.4, 0.14, signX, 1.7, signZ, lampMetalMat, { solid: true });
         [-1, 1].forEach((s) => {
           const disc = new THREE.Mesh(discGeo, signMat);
-          disc.position.set(x + s * 0.09, 3.3, z);
+          disc.position.set(signX + s * 0.09, 3.3, signZ);
           disc.rotation.y = s * Math.PI / 2;
           scene.add(disc);
         });
-        addBox(0.06, 1.5, 0.06, x, 3.3, z, trimWhite, { castShadow: false });
+        addBox(0.06, 1.5, 0.06, signX, 3.3, signZ, trimWhite, { castShadow: false });
+
+        const cz = zone.camZ;
+        addBox(0.2, 3.6, 0.2, zone.camX, 1.8, cz, lampMetalMat, { solid: true });
+        addBox(1.0, 1.3, 0.7, zone.camX, 4.1, cz, M(0xffd21f, 0.5));
+        addBox(0.5, 0.5, 0.1, zone.camX, 4.2, cz - 0.38, M(0x16181d, 0.3), { castShadow: false });
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0 }));
+        lamp.position.set(zone.camX + 0.3, 4.5, cz - 0.38);
+        scene.add(lamp);
+        camLamps.push(lamp);
+        // Dotty's handiwork, only there on the days she gets caught
+        const dots = new THREE.Group();
+        [[-0.3, 4.4], [0.25, 3.8], [0.05, 4.55], [-0.2, 3.75], [0.35, 4.3]].forEach(([ox, y]) => {
+          const dot = new THREE.Mesh(sqBall, M(0xfff06a, 0.5));
+          dot.scale.set(0.24, 0.24, 0.06);
+          dot.position.set(zone.camX + ox, y, cz + 0.36);
+          dots.add(dot);
+        });
+        dots.visible = false;
+        scene.add(dots);
+        camDotsArr.push(dots);
       });
-      const cz = 24.3;
-      addBox(0.2, 3.6, 0.2, JAIL.camX, 1.8, cz, lampMetalMat, { solid: true });
-      addBox(1.0, 1.3, 0.7, JAIL.camX, 4.1, cz, M(0xffd21f, 0.5));
-      addBox(0.5, 0.5, 0.1, JAIL.camX, 4.2, cz - 0.38, M(0x16181d, 0.3), { castShadow: false });
-      camLamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0 }));
-      camLamp.position.set(JAIL.camX + 0.3, 4.5, cz - 0.38);
-      scene.add(camLamp);
-      // Dotty's handiwork, only there on the days she gets caught
-      [[-0.3, 4.4], [0.25, 3.8], [0.05, 4.55], [-0.2, 3.75], [0.35, 4.3]].forEach(([ox, y]) => {
-        const dot = new THREE.Mesh(sqBall, M(0xfff06a, 0.5));
-        dot.scale.set(0.24, 0.24, 0.06);
-        dot.position.set(JAIL.camX + ox, y, cz + 0.36);
-        camDots.add(dot);
-      });
-      camDots.visible = false;
-      scene.add(camDots);
       // Nutty the squirrel, who comes with Eve when she visits
       const fur = M(0xa9683a, 0.9);
       [[0, 0.22, 0, 0.2, 0.24, 0.26], [0, 0.48, 0.14, 0.15, 0.15, 0.15], [0, 0.42, -0.26, 0.12, 0.3, 0.14]].forEach(([x, y, z, sx2, sy, sz]) => {
@@ -8364,14 +8375,14 @@
       return inventory.some((it) => it && it.id === id && it.count > 0);
     }
     // Caught! A moment for the flashes and the whistle, then off to the cell.
-    function jailCatch(why, mph) {
+    function jailCatch(why, mph, limit) {
       if (jailFx || margotJailed() || gig || dance || sleeping) return;
-      jailFx = { why, mph: mph || 0, t: 0, flashes: 0 };
+      jailFx = { why, mph: mph || 0, limit: limit || 20, t: 0, flashes: 0 };
       jailWhistle();
-      if (why === "speed") toast("PEEP! Speed camera: " + mph + " mph in a 20 zone", 3200);
+      if (why === "speed") toast("PEEP! Speed camera: " + mph + " mph in a " + (limit || 20) + " zone", 3200);
       else toast("PEEP! Rude words are against the law on this street", 3200);
     }
-    function jailLockUp(why, mph) {
+    function jailLockUp(why, mph, limit) {
       if (scooting) stopScooter();
       if (driving) exitCar();
       if (quiz) closeQuiz();
@@ -8392,7 +8403,7 @@
       fatDaddy.goal = "station";
       routinePlace(fatDaddy, "station", fatDaddy.routine.station.spots[0]);
       const line = why === "speed"
-        ? "Twenty's plenty, love! " + mph + " in a 20 zone. That's a day in the cell for you."
+        ? "Slow down, love! " + mph + " in a " + (limit || 20) + " zone. That's a day in the cell for you."
         : "Oi! Language, Margot! We don't use words like that round here. That's a day in the cell.";
       npcSay(fatDaddy, line, 7);
       logChat("Fat Daddy", line);
@@ -8553,20 +8564,23 @@
       }
       const onDuty = fatDaddy.goal === "station";
       if (bobbyHat.visible !== onDuty) bobbyHat.visible = onDuty;
-      if (camDots.visible !== (!!p && p.id === "dotty")) camDots.visible = !!p && p.id === "dotty";
+      const dottyCaught = !!p && p.id === "dotty";
+      camDotsArr.forEach((d) => { if (d.visible !== dottyCaught) d.visible = dottyCaught; });
       const nutty = eve.place === "visit" && eve.goal === "visit" && !eve.path;
       if (jailSquirrel.visible !== nutty) jailSquirrel.visible = nutty;
       drawCatchBoard();
 
-      // The speed camera
+      // The speed cameras - two separate zones, further up the road from each other
       if (driving) {
         const mph = Math.round(Math.abs(carSpeed) * 1.6);
         const x = car.position.x;
-        if (x > JAIL.zoneA && x < JAIL.zoneB && mph > JAIL.limit && dogTime - zoneWarnAt > 45) {
-          zoneWarnAt = dogTime;
-          toast("20 mph zone! Twenty's plenty", 2600);
-        }
-        if ((jailLastCarX - JAIL.camX) * (x - JAIL.camX) < 0 && mph > JAIL.limit) jailCatch("speed", mph);
+        JAIL.zones.forEach((zone) => {
+          if (x > zone.zoneA && x < zone.zoneB && mph > zone.limit && dogTime - zoneWarnAt > 45) {
+            zoneWarnAt = dogTime;
+            toast(zone.limit + " mph zone! Watch your speed", 2600);
+          }
+          if ((jailLastCarX - zone.camX) * (x - zone.camX) < 0 && mph > zone.limit) jailCatch("speed", mph, zone.limit);
+        });
         jailLastCarX = x;
       } else jailLastCarX = car.position.x;
       if (jailFx) {
@@ -8576,12 +8590,13 @@
           jailFx.flashes++;
           screenFlash();
         }
-        camLamp.material.emissiveIntensity = jailFx.t % 0.4 < 0.15 ? 3 : 0;
+        const flashOn = jailFx.t % 0.4 < 0.15 ? 3 : 0;
+        camLamps.forEach((lamp) => { lamp.material.emissiveIntensity = flashOn; });
         if (jailFx.t > 1.7) {
           const fx = jailFx;
           jailFx = null;
-          camLamp.material.emissiveIntensity = 0;
-          jailLockUp(fx.why, fx.mph);
+          camLamps.forEach((lamp) => { lamp.material.emissiveIntensity = 0; });
+          jailLockUp(fx.why, fx.mph, fx.limit);
         }
       }
 
@@ -8976,16 +8991,18 @@
     function updateScooter(dt) {
       if (camConfused > 0) {
         camConfused -= dt;
-        camLamp.material.emissiveIntensity = camConfused > 0 && Math.random() < 0.5 ? 2.5 : 0;
+        const flicker = camConfused > 0 && Math.random() < 0.5 ? 2.5 : 0;
+        camLamps.forEach((lamp) => { lamp.material.emissiveIntensity = flicker; });
       }
       if (!scooting) return;
       if (driving || sitting || sleeping || gig || dance || quiz || margotJailed()) {
         stopScooter();
         return;
       }
-      // The speed camera has no idea what to do with a scooter
+      // The speed cameras have no idea what to do with a scooter
       const x = player.position.x;
-      if ((scootLastX - JAIL.camX) * (x - JAIL.camX) < 0 && player.position.z > 8 && player.position.z < 30 && dogTime - scootFizzAt > 12) {
+      const crossedACam = JAIL.zones.some((zone) => (scootLastX - zone.camX) * (x - zone.camX) < 0);
+      if (crossedACam && player.position.z > 8 && player.position.z < 30 && dogTime - scootFizzAt > 12) {
         scootFizzAt = dogTime;
         camConfused = 1.2;
         tone("sawtooth", 900, 110, 0.5, 0.1);
