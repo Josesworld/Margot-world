@@ -2509,6 +2509,10 @@
       const cafeLight = new THREE.PointLight(0xfff0dc, 0.75, 26, 1.4);
       cafeLight.position.set(X, 5.0, -1);
       addBox(1.4, 0.14, 1.4, X, 5.55, -1, lampBulbMat, { castShadow: false });
+      // A framed picture clear of the menu board, and fairy lights strung
+      // along the front, inside, above the door.
+      addFramedPicture(X + 7, 3.4, -7.9, 0x8a5a3c);
+      addFairyLights(X, 4.6, 5.7, 16.4, "x", 0xffd98a);
     })();
 
     // Tables and chairs you can sit on
@@ -2786,6 +2790,9 @@
       // Signpost
       addBox(0.2, 3.2, 0.2, 62, 1.6, 11.6, lampMetalMat, { solid: true });
       makeSignBoard(["Squish Squish  →"], 3.8, 0.9, "#9fd8ff", "#25252b", 60, 62, 3.1, 11.75, false);
+      // A framed picture on the back wall and fairy lights above the door
+      addFramedPicture(X - 7, 3.4, -7.9, 0xff8fc0);
+      addFairyLights(X, 4.6, 5.7, 16.4, "x", 0xffd98a);
     })();
 
     const olivia = makeNPC("olivia", "Olivia", {
@@ -3040,13 +3047,70 @@
       addBox(0.3, rise + 0.3, 0.3, X + (W + 2.6) / 2, eaves + rise / 2, zc, mat, { castShadow: false });
     }
 
+    // ---- Phase 5: shared cosy-interior touches, usable by any room ----
+    // These two helpers are called from some IIFEs that run very early in
+    // the script (Coco's Café, Squish Squish), long before later-declared
+    // module-level consts such as M() exist - so, deliberately, neither
+    // function depends on any const declared outside itself. Every shared
+    // prop is cached lazily as a property of the function itself instead,
+    // which is safe to touch on first call no matter how early that is.
+
+    // A warm, always-on glow (indoor fairy lights aren't tied to the
+    // day/night cycle the way streetlamps are) in a colour of the caller's
+    // choosing, reused across every string rather than a fresh material
+    // per light.
+    function fairyMat(hex) {
+      if (!fairyMat._cache) fairyMat._cache = {};
+      if (!fairyMat._cache[hex]) {
+        fairyMat._cache[hex] = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 1.1 });
+      }
+      return fairyMat._cache[hex];
+    }
+    // A short string of warm fairy-light bulbs along a wire, in world space.
+    // axis "x" strings them left-right, "z" strings them front-back.
+    function addFairyLights(x, y, z, length, axis, hex, count) {
+      if (!addFairyLights._bulbGeo) addFairyLights._bulbGeo = new THREE.SphereGeometry(0.07, 8, 6);
+      if (!addFairyLights._wireMat) addFairyLights._wireMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.8 });
+      count = count || Math.max(3, Math.round(length / 0.55));
+      if (axis === "x") addBox(length, 0.02, 0.02, x, y, z, addFairyLights._wireMat, { castShadow: false });
+      else addBox(0.02, 0.02, length, x, y, z, addFairyLights._wireMat, { castShadow: false });
+      for (let i = 0; i < count; i++) {
+        const f = count === 1 ? 0.5 : i / (count - 1);
+        const off = (f - 0.5) * length;
+        const bulb = new THREE.Mesh(addFairyLights._bulbGeo, fairyMat(hex));
+        bulb.position.set(x + (axis === "x" ? off : 0), y - 0.05, z + (axis === "z" ? off : 0));
+        bulb.castShadow = false;
+        scene.add(bulb);
+      }
+    }
+    // A small framed picture: a white frame with a coloured "canvas" inset,
+    // flat against a wall. rotY picks which wall it faces (0 = +z facing);
+    // the canvas is nudged a touch along that facing direction so it never
+    // z-fights with the frame behind it. Uses trimWhite (already defined
+    // very early, well before this function is first called) but not M(),
+    // since M() itself isn't defined yet the first time this runs.
+    function addFramedPicture(x, y, z, hex, rotY) {
+      rotY = rotY || 0;
+      const nx = Math.sin(rotY), nz = Math.cos(rotY);
+      const frame = addBox(1.0, 1.3, 0.08, x, y, z, trimWhite, { castShadow: false });
+      const canvasMat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.5 });
+      const canvas = addBox(0.8, 1.1, 0.1, x + nx * 0.03, y, z + nz * 0.03, canvasMat, { castShadow: false });
+      frame.rotation.y = rotY;
+      canvas.rotation.y = rotY;
+    }
+
     function furnishHouse(B, accentHex) {
       const acc = M(accentHex);
       const L = -B.W / 2, R = B.W / 2;
       B.box(3.4, 0.75, 3.8, L + 2.4, 0.58, B.D - 2.4, trimWhite, { solid: true });
       B.box(3.2, 0.3, 2.9, L + 2.4, 1.02, B.D - 2.7, acc);
       B.box(1.2, 0.25, 0.6, L + 2.4, 1.05, B.D - 0.95, trimWhite);
-      B.box(5, 0.05, 3.8, 1.2, 0.225, B.D / 2, acc, { castShadow: false });
+      // A patterned rug in this house's own accent colour, rather than a
+      // flat rectangle of colour.
+      const hexStr = "#" + accentHex.toString(16).padStart(6, "0");
+      const rugTex = makeTileTexture("#ffffff", hexStr);
+      rugTex.repeat.set(2.5, 1.9);
+      B.box(5, 0.05, 3.8, 1.2, 0.225, B.D / 2, new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.9 }), { castShadow: false });
       B.box(3.8, 0.75, 1.4, R - 2.7, 0.58, B.D - 1.3, acc, { solid: true });
       B.box(3.8, 1.3, 0.35, R - 2.7, 0.95, B.D - 0.55, acc, { solid: true });
       B.box(1.6, 0.8, 1.2, R - 2.7, 0.6, B.D - 3.8, trimWhite, { solid: true });
@@ -3055,6 +3119,11 @@
       const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 10), bushMat);
       leaf.position.set(B.X + R - 1.0, 1.5, B.zf(1.2));
       scene.add(leaf);
+      // Cosy touches: a framed picture on the back wall and a string of
+      // warm fairy lights along the top of the front wall, both tinted in
+      // this house's own accent colour so each house keeps its own feel.
+      addFramedPicture(B.X - 2.5, 3.3, B.zf(B.D - 0.08), accentHex);
+      addFairyLights(B.X, 4.6, B.zf(0.3), B.W - 4, "x", 0xffd98a);
     }
 
     function shopFittings(B, counterMat2, goods) {
@@ -3074,6 +3143,11 @@
           }
         });
       });
+      // A framed picture on the back wall (clear of the wall-mounted
+      // screen) and fairy lights along the front, in the shop's own
+      // counter colour.
+      addFramedPicture(B.X - 6, 3.4, B.zf(B.D - 0.08), counterMat2.color.getHex());
+      addFairyLights(B.X, 4.6, B.zf(0.3), B.W - 4, "x", 0xffd98a);
     }
 
     // ---- Houses ----
@@ -3473,6 +3547,10 @@
       W: 36, D: 22, doorW: 4, name: "Concert Hall", wall: M(0x3a2a5c), trim: M(0xf7d060, 0.4), floor: ["#2a2140", "#3a2f58"],
       sign: "CONCERT HALL", signW: 12, signBg: "#3a2a5c", signFg: "#f7d060"
     });
+    // A framed picture and a long run of fairy lights near the entrance,
+    // in the hall's own gold trim colour.
+    addFramedPicture(hall.X - 12, 3.3, hall.zf(hall.D - 0.08), 0xf7d060);
+    addFairyLights(hall.X, 4.6, hall.zf(0.3), hall.W - 6, "x", 0xffd98a);
     const stageArea = { minX: HALL_X - 15, maxX: HALL_X + 15, minZ: hall.zf(15), maxZ: hall.zf(22), h: 0.9 };
     raisedAreas.push(stageArea);
     hall.box(30, 0.7, 7, 0, 0.55, 18.5, M(0x5a3a1e, 0.6), { castShadow: false });
@@ -7109,6 +7187,9 @@
       W: 13, D: 14, name: "St John's School", wall: M(0xfff3c4), trim: M(0xe23b4e, 0.6), floor: ["#f3e3c3", "#fff8e6"],
       awning: ["#e23b4e", "#ffffff"], sign: "St John's School", signW: 9, signSize: 56, signBg: "#ffd84d", signFg: "#b0203a"
     });
+    // A framed picture and fairy lights near the entrance, school-red.
+    addFramedPicture(school.X - 4, 3.3, school.zf(school.D - 0.08), 0xe23b4e);
+    addFairyLights(school.X, 4.6, school.zf(0.3), school.W - 4, "x", 0xffd98a);
     const SCHOOL_DESK = { x: SCHOOL_X, z: school.zf(8.5) };          // Margot's desk
     const SCHOOL_BOARD = { x: SCHOOL_X, z: school.zf(12.6) };
     let margotSeat = null;
