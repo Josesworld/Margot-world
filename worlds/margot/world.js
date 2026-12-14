@@ -1718,6 +1718,23 @@
     colliders.push(carCollider);
     const speedoEl = document.getElementById("speedo");
     const speedValEl = document.getElementById("speedVal");
+    // Sat-nav: a simple arrow, shown only while driving, that always points
+    // toward home (relative to which way the car's currently facing).
+    const satnavEl = document.getElementById("satnav");
+    const satnavArrowEl = document.getElementById("satnavArrow");
+    const satnavLabelEl = document.getElementById("satnavLabel");
+    const HOME_NAV = { x: 0, z: 10.5 };
+    function updateSatnav() {
+      const show = driving;
+      satnavEl.style.display = show ? "flex" : "none";
+      satnavLabelEl.style.display = show ? "block" : "none";
+      if (!show) return;
+      const dx = HOME_NAV.x - car.position.x;
+      const dz = HOME_NAV.z - car.position.z;
+      const bearing = Math.atan2(dx, dz);
+      const rel = bearing - carHeading;
+      satnavArrowEl.style.transform = "rotate(" + rel + "rad)";
+    }
     // GTA-style wanted stars: fill one per speeding strike (5 strikes = jailed)
     const wantedStarsEl = document.getElementById("wantedStars");
     function renderWantedStars() {
@@ -11034,6 +11051,7 @@
       promptEl.textContent = promptText;
       speedoEl.style.display = driving ? "block" : "none";
       if (driving) speedValEl.textContent = Math.round(Math.abs(carSpeed) * 1.6);
+      updateSatnav();
       updateRoomLabel(player.position);
 
       renderer.render(scene, camera);

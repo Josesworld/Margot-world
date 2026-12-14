@@ -183,6 +183,43 @@
       text-align: center;
       letter-spacing: 2px;
     }
+    #satnav {
+      position: fixed;
+      bottom: 24px;
+      right: 170px;
+      width: 64px;
+      height: 64px;
+      background: rgba(24, 24, 30, 0.8);
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 50%;
+      display: none;
+      z-index: 10;
+      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+    }
+    #satnavArrow {
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-bottom: 26px solid #6fe07a;
+      transform-origin: 50% 65%;
+    }
+    #satnavLabel {
+      position: fixed;
+      bottom: 90px;
+      right: 170px;
+      width: 64px;
+      text-align: center;
+      color: #ffd1e3;
+      font-size: 11px;
+      font-weight: 600;
+      display: none;
+      z-index: 10;
+      pointer-events: none;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    }
     .wstar {
       font-size: 15px;
       color: rgba(255, 255, 255, 0.22);
@@ -787,6 +824,8 @@
     <div><span id="speedVal">0</span> mph</div>
     <div id="wantedStars"></div>
   </div>
+  <div id="satnavLabel">Home</div>
+  <div id="satnav"><div id="satnavArrow"></div></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
