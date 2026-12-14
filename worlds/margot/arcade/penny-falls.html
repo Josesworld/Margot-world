@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>50p Penny Falls</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1014;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px 12px;
+      background: radial-gradient(circle at 50% 10%, #132830 0%, #0b1014 75%);
+    }
+
+    /* Minimalist Top HUD */
+    .hud-bar {
+      width: min(94vw, 480px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, #16252e 0%, #0e171d 100%);
+      border: 1px solid #1f474a;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .stat-group {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #7ca5b5;
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+    }
+
+    .stat-value.spent {
+      color: #fbbf24;
+      text-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
+    }
+
+    .stat-value.won {
+      color: #4ade80;
+      text-shadow: 0 0 12px rgba(74, 222, 128, 0.3);
+    }
+
+    /* Xbox Gamepad Status Badge */
+    .gamepad-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(8, 15, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+      transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .gamepad-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #334155;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .gamepad-pill.connected {
+      color: #bbf7d0;
+      background: rgba(20, 83, 45, 0.42);
+      border-color: rgba(34, 197, 94, 0.5);
+    }
+
+    .gamepad-pill.connected .gamepad-dot {
+      background-color: #22c55e;
+      box-shadow: 0 0 10px #22c55e, 0 0 4px #86efac;
+    }
+
+    /* Arcade Cabinet Stage */
+    .stage-wrap {
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    .cabinet-frame {
+      padding: 7px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #0f524a 0%, #082c28 50%, #041715 100%);
+      border: 2px solid #1b7369;
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.8),
+        inset 0 2px 3px rgba(153, 246, 228, 0.25),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 100%;
+    }
+
+    /* Fixed 600x760 aspect canvas that never collapses to 0x0 */
+    #gameCanvas {
+      width: min(94vw, 480px);
+      aspect-ratio: 600 / 760;
+      height: auto;
+      max-height: calc(100vh - 140px);
+      display: block;
+      margin: 0 auto;
+      border-radius: 11px;
+      background-color: #0b1014;
+      box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.9);
+      touch-action: none;
+    }
+
+    /* Single Bottom Action Button */
+    .controls-bar {
+      width: min(94vw, 480px);
+      display: flex;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .btn-drop {
+      width: 100%;
+      max-width: 280px;
+      padding: 13px 32px;
+      border: none;
+      border-radius: 15px;
+      cursor: pointer;
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      text-transform: uppercase;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 55%, #15803d 100%);
+      box-shadow:
+        0 6px 0 #0f5129,
+        0 10px 22px rgba(0, 0, 0, 0.55),
+        inset 0 2px 1px rgba(255, 255, 255, 0.38);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.1s ease;
+    }
+
+    .btn-drop:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-drop:active,
+    .btn-drop.pressed {
+      transform: translateY(4px);
+      box-shadow:
+        0 2px 0 #0f5129,
+        0 4px 10px rgba(0, 0, 0, 0.5),
+        inset 0 2px 2px rgba(255, 255, 255, 0.24);
+    }
+
+    @media (max-width: 460px) {
+      .hud-stats {
+        gap: 11px;
+      }
+      .stat-value {
+        font-size: 15.5px;
+      }
+      .btn-drop {
+        padding: 11px 20px;
+        font-size: 17px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Minimalist Top HUD -->
+  <header class="hud-bar">
+    <div class="hud-stats">
+      <div class="stat-group">
+        <span class="stat-label">Your Coins</span>
+        <span id="hudBalance" class="stat-value">-</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">Total Won</span>
+        <span id="hudWon" class="stat-value won">£0.00</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">Squishies</span>
+        <span id="hudSquishies" class="stat-value">0</span>
+      </div>
+    </div>
+    <div id="gamepadPill" class="gamepad-pill" title="Wired Xbox Gamepad Status">
+      <span class="gamepad-dot"></span>
+      <span id="gamepadText">Xbox</span>
+    </div>
+  </header>
+
+  <!-- Arcade Cabinet Stage -->
+  <main class="stage-wrap">
+    <div class="cabinet-frame">
+      <canvas id="gameCanvas" width="600" height="760"></canvas>
+    </div>
+  </main>
+
+  <!-- Single Action Button -->
+  <footer class="controls-bar">
+    <button id="btnDrop50p" class="btn-drop" type="button">DROP 50p</button>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. LOGICAL CONSTANTS & CABINET GEOMETRY (FIXED 600 x 760)
+      // =========================================================================
+      const W = 600;
+      const H = 760;
+
+      const WALL_LEFT = 46;
+      const WALL_RIGHT = W - 46;
+
+      const SLOT_Y = 30;
+      const PEGBOARD_TOP = 58;
+      const PEGBOARD_BOTTOM = 204;
+
+      const PUSHER_BASE_Y = 210;
+      const PUSHER_DEPTH = 96;
+      const PUSHER_STROKE = 62;
+
+      const BED_TOP_Y = 282;
+      const WIN_LINE_Y = 690;
+
+      const COIN_R = 16;
+      const COIN_DIAM = COIN_R * 2;
+      const COIN_SPRITE_SIZE = 44;
+
+      // Subtle inward taper of side walls toward front win lip
+      function getWallInsetAtY(y) {
+        if (y <= BED_TOP_Y) return 0;
+        const t = Math.max(0, Math.min(1, (y - BED_TOP_Y) / (WIN_LINE_Y - BED_TOP_Y)));
+        return t * 24;
+      }
+
+      // Cross-browser rounded rectangle path helper (no ctx.roundRect)
+      function drawRoundedRect(c, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+      }
+
+      // =========================================================================
+      // 2. SYNTHESISED WEB AUDIO API (MUTED UNTIL FIRST USER INTERACTION)
+      // =========================================================================
+      class ArcadeAudio {
+        constructor() {
+          this.ctx = null;
+          this.lastClink = 0;
+          this.humOsc = null;
+          this.humGain = null;
+        }
+
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+            if (this.ctx && !this.humOsc) {
+              this.startMechanicalHum();
+            }
+          } catch (e) {
+            // Audio unavailable
+          }
+        }
+
+        startMechanicalHum() {
+          try {
+            const osc = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(50, this.ctx.currentTime);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(110, this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.005, this.ctx.currentTime);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+
+            this.humOsc = osc;
+            this.humGain = gain;
+          } catch (e) {
+            // Ignore audio errors
+          }
+        }
+
+        updateMechanicalHum(pusherDelta) {
+          if (!this.ctx || !this.humOsc || !this.humGain) return;
+          try {
+            const now = this.ctx.currentTime;
+            const speed = Math.min(1, Math.abs(pusherDelta) / 2.0);
+            this.humOsc.frequency.setTargetAtTime(48 + speed * 11, now, 0.08);
+            this.humGain.gain.setTargetAtTime(0.0035 + speed * 0.0055, now, 0.08);
+          } catch (e) {
+            // Ignore
+          }
+        }
+
+        playSilverClink(pitchMult = 1, volume = 0.06) {
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            if (now - this.lastClink < 0.025) return;
+            this.lastClink = now;
+
+            const baseFreq = (2400 + Math.random() * 480) * pitchMult;
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc1.type = 'sine';
+            osc2.type = 'triangle';
+            osc1.frequency.setValueAtTime(baseFreq, now);
+            osc2.frequency.setValueAtTime(baseFreq * 1.49, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(volume, now + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.085);
+
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + 0.09);
+            osc2.stop(now + 0.09);
+          } catch (e) {
+            // Ignore
+          }
+        }
+
+        playWinChime() {
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [659.25, 880.0].forEach((freq, idx) => {
+              const t = now + idx * 0.055;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.exponentialRampToValueAtTime(0.07, t + 0.012);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.18);
+            });
+          } catch (e) {
+            // Ignore
+          }
+        }
+
+        playPrizeFanfare() {
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+              const t = now + idx * 0.068;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.exponentialRampToValueAtTime(0.095, t + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.3);
+            });
+          } catch (e) {
+            // Ignore
+          }
+        }
+      }
+
+      // =========================================================================
+      // 3. PRE-RENDERED SPRITES (8 CUPRONICKEL 50p COINS & HONEYCOMB BACKPLATE)
+      // =========================================================================
+      function trace50pHeptagon(c, cx, cy, r) {
+        const sides = 7;
+        const step = (Math.PI * 2) / sides;
+        c.beginPath();
+        for (let i = 0; i < sides; i++) {
+          const a1 = i * step - Math.PI / 2;
+          const a2 = (i + 1) * step - Math.PI / 2;
+          const aMid = (a1 + a2) / 2;
+          const x1 = cx + Math.cos(a1) * r;
+          const y1 = cy + Math.sin(a1) * r;
+          const x2 = cx + Math.cos(a2) * r;
+          const y2 = cy + Math.sin(a2) * r;
+          const ctrlR = r * 1.045;
+          const cxMid = cx + Math.cos(aMid) * ctrlR;
+          const cyMid = cy + Math.sin(aMid) * ctrlR;
+          if (i === 0) c.moveTo(x1, y1);
+          c.quadraticCurveTo(cxMid, cyMid, x2, y2);
+        }
+        c.closePath();
+      }
+
+      function build50pSprites() {
+        // 8 authentic cupronickel silver tones
+        const tones = [
+          { hi: '#ffffff', mid: '#e2e9f2', lo: '#8492a3', rim: '#f8fafc' },
+          { hi: '#f8fafc', mid: '#d6e0ec', lo: '#768494', rim: '#f1f5f9' },
+          { hi: '#f1f5f9', mid: '#cad4e0', lo: '#6a7888', rim: '#e2e8f0' },
+          { hi: '#e8eef5', mid: '#bec9d6', lo: '#5e6c7c', rim: '#dbe3ec' },
+          { hi: '#dde5ef', mid: '#b1bcc9', lo: '#536070', rim: '#cfd8e3' },
+          { hi: '#d3dce6', mid: '#a4b0be', lo: '#485564', rim: '#c3ccd8' },
+          { hi: '#c9d2dd', mid: '#97a3b1', lo: '#3f4b59', rim: '#b7c1ce' },
+          { hi: '#bec8d4', mid: '#8b97a6', lo: '#36414e', rim: '#aab5c2' }
+        ];
+
+        return tones.map((t, idx) => {
+          const off = document.createElement('canvas');
+          off.width = COIN_SPRITE_SIZE;
+          off.height = COIN_SPRITE_SIZE;
+          const c = off.getContext('2d');
+          const cx = COIN_SPRITE_SIZE / 2;
+          const cy = COIN_SPRITE_SIZE / 2;
+          const r = COIN_R;
+
+          const grad = c.createRadialGradient(cx - r * 0.35, cy - r * 0.35, 1.5, cx, cy, r * 1.06);
+          grad.addColorStop(0, t.hi);
+          grad.addColorStop(0.55, t.mid);
+          grad.addColorStop(1, t.lo);
+          c.fillStyle = grad;
+          trace50pHeptagon(c, cx, cy, r);
+          c.fill();
+
+          const sheen = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+          sheen.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+          sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0)');
+          sheen.addColorStop(1, 'rgba(15, 23, 42, 0.34)');
+          c.fillStyle = sheen;
+          trace50pHeptagon(c, cx, cy, r);
+          c.fill();
+
+          c.strokeStyle = t.rim;
+          c.lineWidth = 1.5;
+          trace50pHeptagon(c, cx, cy, r - 1);
+          c.stroke();
+
+          c.strokeStyle = 'rgba(30, 41, 59, 0.38)';
+          c.lineWidth = 1;
+          trace50pHeptagon(c, cx, cy, r - 3);
+          c.stroke();
+
+          // Subtle "50" / Royal Shield or portrait relief
+          c.save();
+          c.translate(cx, cy);
+          if (idx % 2 === 0) {
+            c.fillStyle = 'rgba(30, 41, 59, 0.42)';
+            c.font = 'bold 10px Georgia, serif';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText('50', 0.4, 2.2);
+
+            c.fillStyle = 'rgba(255, 255, 255, 0.48)';
+            c.fillText('50', -0.4, 1.4);
+
+            c.strokeStyle = 'rgba(30, 41, 59, 0.34)';
+            c.lineWidth = 1;
+            c.beginPath();
+            c.moveTo(-3.5, -5.5);
+            c.lineTo(3.5, -5.5);
+            c.lineTo(2.6, -2.2);
+            c.lineTo(0, -0.8);
+            c.lineTo(-2.6, -2.2);
+            c.closePath();
+            c.stroke();
+          } else {
+            c.fillStyle = 'rgba(30, 41, 59, 0.28)';
+            c.beginPath();
+            c.ellipse(0.4, -0.4, 3.8, 5.4, 0.14, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = 'rgba(255, 255, 255, 0.34)';
+            c.beginPath();
+            c.ellipse(-0.3, -1.0, 3.5, 5.0, 0.14, 0, Math.PI * 2);
+            c.fill();
+          }
+          c.restore();
+
+          return off;
+        });
+      }
+
+      function buildHoneycombBackplate() {
+        const off = document.createElement('canvas');
+        off.width = WALL_RIGHT - WALL_LEFT;
+        off.height = PEGBOARD_BOTTOM - PEGBOARD_TOP + 16;
+        const c = off.getContext('2d');
+
+        const bg = c.createLinearGradient(0, 0, 0, off.height);
+        bg.addColorStop(0, '#2a3642');
+        bg.addColorStop(0.5, '#1d2730');
+        bg.addColorStop(1, '#141c23');
+        c.fillStyle = bg;
+        c.fillRect(0, 0, off.width, off.height);
+
+        const hexR = 10;
+        const dx = hexR * 1.732;
+        const dy = hexR * 1.5;
+
+        c.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+        c.lineWidth = 1.1;
+
+        for (let row = -1; row * dy < off.height + hexR; row++) {
+          for (let col = -1; col * dx < off.width + hexR; col++) {
+            const hx = col * dx + (row % 2 === 0 ? 0 : dx / 2);
+            const hy = row * dy;
+            c.beginPath();
+            for (let s = 0; s < 6; s++) {
+              const a = (Math.PI / 3) * s + Math.PI / 6;
+              const px = hx + Math.cos(a) * (hexR - 1.3);
+              const py = hy + Math.sin(a) * (hexR - 1.3);
+              if (s === 0) c.moveTo(px, py);
+              else c.lineTo(px, py);
+            }
+            c.closePath();
+            c.stroke();
+          }
+        }
+        return off;
+      }
+
+      // =========================================================================
+      // 4. PRIZE THEMES (SQUISHIES & UK POLYMER £5 / £10 BANKNOTES)
+      // =========================================================================
+      const SQUISHY_THEMES = [
+        { name: 'Cyan',   hi: '#cffafe', fill: '#22d3ee', edge: '#0e7490' },
+        { name: 'Pink',   hi: '#fbcfe8', fill: '#f472b6', edge: '#be185d' },
+        { name: 'Lime',   hi: '#ecfccb', fill: '#a3e635', edge: '#4d7c0f' },
+        { name: 'Yellow', hi: '#fef9c3', fill: '#facc15', edge: '#a16207' }
+      ];
+
+      const NOTE_THEMES = {
+        five: { label: '£5',  valuePence: 500,  fill: '#0d9488', dark: '#115e59', accent: '#99f6e4' },
+        ten:  { label: '£10', valuePence: 1000, fill: '#d97706', dark: '#92400e', accent: '#fde68a' }
+      };
+
+      // =========================================================================
+      // 5. MAIN GAME INITIALISATION
+      // =========================================================================
+      function initGame() {
+        const canvas = document.getElementById('gameCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const hudBalance = document.getElementById('hudBalance');
+        const hudWon = document.getElementById('hudWon');
+        const hudSquishies = document.getElementById('hudSquishies');
+        const gamepadPill = document.getElementById('gamepadPill');
+        const gamepadText = document.getElementById('gamepadText');
+        const btnDrop50p = document.getElementById('btnDrop50p');
+
+        const audio = new ArcadeAudio();
+        const coinSprites = build50pSprites();
+        const honeycombCanvas = buildHoneycombBackplate();
+
+        // =========================================================================
+        // MARGOT'S WORLD BRIDGE - talks to the parent page by postMessage so the
+        // 50p coins spent/won here are real coins from Margot's own balance,
+        // and squishies/notes won here land in her actual squishie bag.
+        // =========================================================================
+        let margotBalance = null; // Margot's coin balance, mirrored from the parent; null until we hear from it
+        function toParent(msg) {
+          try { window.parent.postMessage(Object.assign({ source: 'pennyFalls' }, msg), '*'); } catch (e) {}
+        }
+        window.addEventListener('message', (e) => {
+          const d = e.data;
+          if (!d || d.source !== 'margotWorld') return;
+          if (d.type === 'coins' && typeof d.coins === 'number') { margotBalance = d.coins; updateHUD(); }
+        });
+        toParent({ type: 'ready' });
+
+        function flashInsufficientFunds() {
+          addPopup(W / 2, 120, "Not enough 50ps!", '#f87171');
+          if (btnDrop50p) {
+            btnDrop50p.style.filter = 'grayscale(0.6)';
+            setTimeout(() => { btnDrop50p.style.filter = ''; }, 260);
+          }
+        }
+
+        // Chrome pegs on upper honeycomb backplate
+        const pegs = [];
+        const pegRows = [
+          { y: 96,  count: 7 },
+          { y: 136, count: 6 },
+          { y: 174, count: 7 }
+        ];
+        pegRows.forEach((row) => {
+          const usableW = WALL_RIGHT - WALL_LEFT - 72;
+          const step = usableW / (row.count - 1);
+          for (let i = 0; i < row.count; i++) {
+            pegs.push({
+              x: WALL_LEFT + 36 + i * step,
+              y: row.y,
+              r: 5.5
+            });
+          }
+        });
+
+        // Core game state
+        const state = {
+          spentPence: 0,
+          wonPence: 0,
+          coinsDropped: 0,
+          squishiesWon: 0,
+
+          // Static-equilibrium energy: starts at 0 so ZERO passive drift or wins occur
+          dropEnergy: 0,
+          time: 0,
+
+          slotX: W / 2,
+          slotDir: 1,
+          slotMinX: WALL_LEFT + 40,
+          slotMaxX: WALL_RIGHT - 40,
+          slotAutoSpeed: 100,
+          slotManualSpeed: 310,
+          dropCooldown: 0,
+
+          pusherPhase: 0,
+          pusherSpeed: 1.55,
+          pusherY: PUSHER_BASE_Y,
+          prevPusherY: PUSHER_BASE_Y,
+
+          fallingCoins: [],
+          shelfCoins: [],
+          bedCoins: [],
+          squishies: [],
+          notes: [],
+          fallingWins: [],
+          popups: [],
+          particles: []
+        };
+
+        // Hidden 10-cycle shuffled Payout Director (6 generous, 4 tight; ~12 coins per cycle)
+        const payoutDirector = {
+          deck: [],
+          cycleType: 'tight',
+          coinsInCycle: 0,
+          cycleTarget: 12,
+
+          refillDeck() {
+            this.deck = [
+              'generous', 'generous', 'generous', 'generous', 'generous', 'generous',
+              'tight', 'tight', 'tight', 'tight'
+            ];
+            for (let i = this.deck.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              const tmp = this.deck[i];
+              this.deck[i] = this.deck[j];
+              this.deck[j] = tmp;
+            }
+          },
+
+          nextCycle() {
+            if (this.deck.length === 0) this.refillDeck();
+            this.cycleType = this.deck.pop();
+            this.coinsInCycle = 0;
+            this.cycleTarget = 11 + Math.floor(Math.random() * 3); // 11-13 coins (~£6.00)
+          },
+
+          recordDrop() {
+            this.coinsInCycle += 1;
+            if (this.coinsInCycle >= this.cycleTarget) {
+              this.nextCycle();
+            }
+          },
+
+          getRatio() {
+            return state.spentPence > 0 ? state.wonPence / state.spentPence : 0;
+          },
+
+          isGenerous() {
+            return this.cycleType === 'generous';
+          },
+
+          // Target ratio window: tight 0.65-0.88, generous 1.05-1.35
+          getTargetMaxRatio() {
+            return this.isGenerous() ? 1.32 : 0.86;
+          },
+
+          canDropSquishy() {
+            if (state.coinsDropped < 4) return false;
+            return state.wonPence + 200 <= state.spentPence * 1.45 + 150;
+          },
+
+          canDropNote(valuePence) {
+            if (valuePence === 500) {
+              return state.coinsDropped >= 8 && state.wonPence + 500 <= state.spentPence * 1.45 + 150;
+            }
+            if (valuePence === 1000) {
+              return state.coinsDropped >= 18 && state.wonPence + 1000 <= state.spentPence * 1.45 + 200;
+            }
+            return false;
+          }
+        };
+        payoutDirector.nextCycle();
+
+        // Input state
+        const keys = { left: false, right: false };
+        let gpConnected = false;
+
+        function createCoin(x, y) {
+          return {
+            x: Number.isFinite(x) ? x : W / 2,
+            y: Number.isFinite(y) ? y : BED_TOP_Y + 40,
+            vx: 0,
+            vy: 0,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 3,
+            spriteIdx: Math.floor(Math.random() * coinSprites.length)
+          };
+        }
+
+        function createSquishy(x, y, themeIdx) {
+          const idx = themeIdx % SQUISHY_THEMES.length;
+          return {
+            x,
+            y,
+            r: 22,
+            rot: (Math.random() - 0.5) * 0.4,
+            themeIdx: idx,
+            theme: SQUISHY_THEMES[idx],
+            squish: 0,
+            squishVel: 0,
+            teetering: false
+          };
+        }
+
+        function createNote(x, y, kind) {
+          const theme = kind === 'ten' ? NOTE_THEMES.ten : NOTE_THEMES.five;
+          return {
+            x,
+            y,
+            w: 68,
+            h: 35,
+            rot: (Math.random() - 0.5) * 0.35,
+            kind,
+            theme,
+            teetering: false
+          };
+        }
+
+        function addPopup(x, y, text, colour) {
+          state.popups.push({
+            x: Math.max(84, Math.min(W - 84, x)),
+            y,
+            text,
+            colour,
+            life: 1.35,
+            maxLife: 1.35
+          });
+        }
+
+        function spawnSparkles(x, y, colour, count = 20) {
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 55 + Math.random() * 170;
+            state.particles.push({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 55,
+              size: 2.2 + Math.random() * 3.0,
+              colour: i % 3 === 0 ? '#ffffff' : colour,
+              life: 0.6 + Math.random() * 0.45,
+              maxLife: 1.05
+            });
+          }
+        }
+
+        function updateHUD() {
+          if (hudBalance) hudBalance.textContent = margotBalance === null ? '-' : String(margotBalance);
+          if (hudWon) hudWon.textContent = '£' + (state.wonPence / 100).toFixed(2);
+          if (hudSquishies) hudSquishies.textContent = String(state.squishiesWon);
+        }
+
+        // Pre-populate ~95 50p coins, 3 squishies, and 2 £5 notes (placed further back)
+        function populateMachine() {
+          // Upper pusher shelf (~26 coins)
+          for (let row = 0; row < 2; row++) {
+            for (let x = WALL_LEFT + 28; x <= WALL_RIGHT - 28; x += 35) {
+              state.shelfCoins.push(
+                createCoin(
+                  x + (Math.random() - 0.5) * 4,
+                  PUSHER_BASE_Y + 26 + row * 30 + (Math.random() - 0.5) * 3
+                )
+              );
+            }
+          }
+
+          // Dense lower bed (~70 coins) stopping safely back from WIN_LINE_Y
+          for (let y = BED_TOP_Y + 24; y <= WIN_LINE_Y - 28; y += 34) {
+            const inset = getWallInsetAtY(y);
+            for (let x = WALL_LEFT + inset + 28; x <= WALL_RIGHT - inset - 28; x += 36) {
+              state.bedCoins.push(
+                createCoin(
+                  x + (Math.random() - 0.5) * 6,
+                  y + (Math.random() - 0.5) * 5
+                )
+              );
+            }
+          }
+
+          // 3 glossy smiley squishies in upper-middle area (y = 395..475)
+          const squishySpots = [
+            { x: 165, y: 405, idx: 0 },
+            { x: 435, y: 420, idx: 1 },
+            { x: 300, y: 472, idx: 2 }
+          ];
+          squishySpots.forEach((s) => {
+            state.squishies.push(createSquishy(s.x, s.y, s.idx));
+          });
+
+          // 2 UK polymer £5 notes in upper-middle area (y = 395..465)
+          state.notes.push(createNote(220, 445, 'five'));
+          state.notes.push(createNote(385, 400, 'five'));
+        }
+
+        // Relieve local pressure behind a dropped coin/prize so chain-reaction avalanches cannot occur
+        function relieveLocalPressure(dropX, amount) {
+          state.dropEnergy = Math.max(0, state.dropEnergy - amount);
+          for (let i = 0; i < state.bedCoins.length; i++) {
+            const c = state.bedCoins[i];
+            const dist = Math.hypot(c.x - dropX, c.y - WIN_LINE_Y);
+            if (dist < 130) {
+              c.vy *= 0.25;
+              c.vx *= 0.4;
+            }
+          }
+        }
+
+        // Single action: drop exactly ONE 50p coin
+        function drop50p() {
+          audio.unlock();
+          if (state.dropCooldown > 0) return;
+          if (margotBalance !== null && margotBalance < 50) {
+            flashInsufficientFunds();
+            return;
+          }
+
+          state.dropCooldown = 0.14;
+          state.spentPence += 50;
+          state.coinsDropped += 1;
+          payoutDirector.recordDrop();
+          if (margotBalance !== null) margotBalance -= 50;
+          updateHUD();
+          toParent({ type: 'spend', amount: 50 });
+
+          const coin = createCoin(state.slotX + (Math.random() - 0.5) * 4, SLOT_Y + 16);
+          coin.vx = (Math.random() - 0.5) * 38;
+          coin.vy = 145 + Math.random() * 26;
+          state.fallingCoins.push(coin);
+
+          audio.playSilverClink(1.12, 0.075);
+          if (btnDrop50p) {
+            btnDrop50p.classList.add('pressed');
+            setTimeout(() => btnDrop50p.classList.remove('pressed'), 95);
+          }
+        }
+
+        // =========================================================================
+        // 6. INPUT LISTENERS (BUTTON, KEYBOARD, WIRED XBOX GAMEPAD)
+        // =========================================================================
+        if (btnDrop50p) {
+          btnDrop50p.addEventListener('click', drop50p);
+        }
+
+        window.addEventListener('keydown', (e) => {
+          if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            if (!e.repeat) drop50p();
+          } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+            keys.left = true;
+          } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+            keys.right = true;
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+          else if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+        });
+
+        function pollXboxGamepad() {
+          let moveAxis = 0;
+          let dropHeld = false;
+          let found = false;
+
+          try {
+            const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+            for (let i = 0; i < pads.length; i++) {
+              const gp = pads[i];
+              if (!gp) continue;
+              found = true;
+
+              if (gp.axes && gp.axes.length > 0 && Math.abs(gp.axes[0]) > 0.22) {
+                moveAxis = gp.axes[0];
+              }
+              if (gp.buttons[14] && gp.buttons[14].pressed) moveAxis = -1;
+              if (gp.buttons[15] && gp.buttons[15].pressed) moveAxis = 1;
+
+              const aBtn = gp.buttons[0] && gp.buttons[0].pressed;
+              const rtBtn = gp.buttons[7] && (gp.buttons[7].pressed || gp.buttons[7].value > 0.45);
+              if (aBtn || rtBtn) dropHeld = true;
+              break;
+            }
+          } catch (e) {
+            // Gamepad API unavailable
+          }
+
+          if (found !== gpConnected) {
+            gpConnected = found;
+            if (gamepadPill) gamepadPill.classList.toggle('connected', gpConnected);
+            if (gamepadText) gamepadText.textContent = gpConnected ? 'Xbox Gamepad Connected' : 'Xbox';
+          }
+
+          if (dropHeld) drop50p();
+          return moveAxis;
+        }
+
+        // =========================================================================
+        // 7. NaN-SAFE STATIC-EQUILIBRIUM PHYSICS & 6/10 ECONOMY
+        // =========================================================================
+        function resolveCoinCollisions(list, forwardBias, allowForwardPush) {
+          const len = list.length;
+          const minDist = COIN_DIAM * 0.93;
+          const minDistSq = minDist * minDist;
+
+          for (let i = 0; i < len; i++) {
+            const a = list[i];
+            for (let j = i + 1; j < len; j++) {
+              const b = list[j];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const distSq = dx * dx + dy * dy;
+
+              if (distSq < minDistSq) {
+                let dist = Math.sqrt(distSq);
+                let nx, ny;
+                if (dist < 0.001) {
+                  const angle = ((i * 7 + j * 13) % 360) * (Math.PI / 180);
+                  nx = Math.cos(angle);
+                  ny = Math.sin(angle);
+                  dist = 0.001;
+                } else {
+                  nx = dx / dist;
+                  ny = dy / dist;
+                }
+
+                const overlap = (minDist - dist) * 0.48;
+                if (!allowForwardPush) {
+                  // Gentle symmetric separation only, never pushing forward
+                  a.x -= nx * overlap * 0.35;
+                  b.x += nx * overlap * 0.35;
+                  continue;
+                }
+
+                if (b.y > a.y) {
+                  a.x -= nx * overlap * 0.65;
+                  a.y -= ny * overlap * (1 - forwardBias);
+                  b.x += nx * overlap * 0.92;
+                  b.y += ny * overlap * (1 + forwardBias);
+                } else {
+                  a.x -= nx * overlap * 0.92;
+                  a.y -= ny * overlap * (1 + forwardBias);
+                  b.x += nx * overlap * 0.65;
+                  b.y += ny * overlap * (1 - forwardBias);
+                }
+              }
+            }
+          }
+        }
+
+        function update(dt) {
+          state.time += dt;
+          const gpMove = pollXboxGamepad();
+
+          // 1. Auto-gliding top slot with optional manual steering
+          let manual = 0;
+          if (keys.left) manual -= 1;
+          if (keys.right) manual += 1;
+          if (Math.abs(gpMove) > 0.01) manual = gpMove;
+
+          if (Math.abs(manual) > 0.01) {
+            state.slotX += manual * state.slotManualSpeed * dt;
+          } else {
+            state.slotX += state.slotDir * state.slotAutoSpeed * dt;
+            if (state.slotX >= state.slotMaxX) {
+              state.slotX = state.slotMaxX;
+              state.slotDir = -1;
+            } else if (state.slotX <= state.slotMinX) {
+              state.slotX = state.slotMinX;
+              state.slotDir = 1;
+            }
+          }
+          state.slotX = Math.max(state.slotMinX, Math.min(state.slotMaxX, state.slotX));
+
+          if (state.dropCooldown > 0) {
+            state.dropCooldown = Math.max(0, state.dropCooldown - dt);
+          }
+
+          // 2. Smooth decay of dropEnergy back to 0 within ~2.2 seconds
+          if (state.dropEnergy > 0) {
+            state.dropEnergy = Math.max(0, state.dropEnergy - dt * 0.46);
+            if (state.dropEnergy < 0.005) state.dropEnergy = 0;
+          }
+          const activePush = state.dropEnergy > 0.02 && state.coinsDropped > 0;
+
+          // 3. Reciprocating brushed stainless steel pusher (always animates visually)
+          state.prevPusherY = state.pusherY;
+          state.pusherPhase += state.pusherSpeed * dt;
+          const wave = (1 - Math.cos(state.pusherPhase)) * 0.5;
+          state.pusherY = PUSHER_BASE_Y + wave * PUSHER_STROKE;
+          const pusherDelta = state.pusherY - state.prevPusherY;
+          const pusherFrontY = state.pusherY + PUSHER_DEPTH;
+          audio.updateMechanicalHum(pusherDelta);
+
+          // 4. Economy & Payout Director scaling
+          const ratio = payoutDirector.getRatio();
+          const generous = payoutDirector.isGenerous();
+          const targetMax = payoutDirector.getTargetMaxRatio();
+          const overTarget = state.coinsDropped >= 3 && ratio > targetMax;
+          const energyScale = Math.min(1.0, state.dropEnergy);
+
+          const bedFriction = !activePush ? 0.5 : (overTarget ? 0.72 : (generous ? 0.85 : 0.79));
+          const pusherBoost = overTarget ? 5.5 : (generous ? 13.0 : 9.2);
+          const forwardBias = overTarget ? 0.35 : (generous ? 0.68 : 0.52);
+          const sideGutterPull = overTarget ? 22.0 : (generous ? 5.5 : 15.5);
+
+          // 5. Falling coins through pegboard
+          for (let i = state.fallingCoins.length - 1; i >= 0; i--) {
+            const c = state.fallingCoins[i];
+            c.vy += 520 * dt;
+            c.x += c.vx * dt;
+            c.y += c.vy * dt;
+            c.rot += c.vrot * dt;
+
+            if (c.x < WALL_LEFT + COIN_R) {
+              c.x = WALL_LEFT + COIN_R;
+              c.vx = Math.abs(c.vx) * 0.6;
+            } else if (c.x > WALL_RIGHT - COIN_R) {
+              c.x = WALL_RIGHT - COIN_R;
+              c.vx = -Math.abs(c.vx) * 0.6;
+            }
+
+            for (let p = 0; p < pegs.length; p++) {
+              const peg = pegs[p];
+              const dx = c.x - peg.x;
+              const dy = c.y - peg.y;
+              const dist = Math.hypot(dx, dy);
+              const minDist = COIN_R + peg.r;
+              if (dist < minDist) {
+                const safeDist = dist < 0.001 ? 0.001 : dist;
+                const nx = dist < 0.001 ? 0 : dx / safeDist;
+                const ny = dist < 0.001 ? 1 : dy / safeDist;
+                c.x = peg.x + nx * minDist;
+                c.y = peg.y + ny * minDist;
+                const dot = c.vx * nx + c.vy * ny;
+                c.vx = (c.vx - 1.55 * dot * nx) * 0.72 + (Math.random() - 0.5) * 34;
+                c.vy = Math.max(42, (c.vy - 1.55 * dot * ny) * 0.55);
+                audio.playSilverClink(1.18, 0.045);
+              }
+            }
+
+            // Land on upper moving pusher shelf -> inject controlled dropEnergy pulse
+            if (c.y >= state.pusherY + 16) {
+              c.vx *= 0.25;
+              c.vy = 16;
+              state.shelfCoins.push(c);
+              state.fallingCoins.splice(i, 1);
+              state.dropEnergy = Math.min(1.15, state.dropEnergy + 0.75);
+              audio.playSilverClink(0.95, 0.05);
+            }
+          }
+
+          // 6. Upper pusher shelf coins (ride with shelf visually, only spill over when activePush)
+          for (let i = state.shelfCoins.length - 1; i >= 0; i--) {
+            const c = state.shelfCoins[i];
+            if (activePush) {
+              c.y += pusherDelta > 0 ? pusherDelta * 0.92 : pusherDelta * 0.16;
+              c.x += c.vx * dt;
+              c.y += c.vy * dt;
+              c.vx *= 0.85;
+              c.vy *= 0.85;
+            } else {
+              // Ride back and forth cleanly on shelf with zero spill
+              c.y += pusherDelta;
+              c.vx = 0;
+              c.vy = 0;
+            }
+
+            if (c.y < state.pusherY + 14) c.y = state.pusherY + 14;
+            if (c.x < WALL_LEFT + COIN_R) c.x = WALL_LEFT + COIN_R;
+            if (c.x > WALL_RIGHT - COIN_R) c.x = WALL_RIGHT - COIN_R;
+
+            if (activePush && c.y > pusherFrontY - 4) {
+              c.vy = 62;
+              state.bedCoins.push(c);
+              state.shelfCoins.splice(i, 1);
+              state.dropEnergy = Math.min(1.15, state.dropEnergy + 0.35);
+              audio.playSilverClink(1.04, 0.045);
+            } else if (!activePush && c.y > pusherFrontY - 12) {
+              c.y = pusherFrontY - 12;
+            }
+          }
+          if (activePush) {
+            resolveCoinCollisions(state.shelfCoins, 0.55, true);
+          }
+
+          // 7. Lower bed coins (strict static equilibrium when dropEnergy <= 0.02)
+          for (let i = state.bedCoins.length - 1; i >= 0; i--) {
+            const c = state.bedCoins[i];
+
+            if (!activePush) {
+              c.vx = 0;
+              c.vy = 0;
+              continue;
+            }
+
+            if (pusherDelta > 0 && c.y < pusherFrontY + COIN_R + 4) {
+              c.y = Math.max(c.y, pusherFrontY + COIN_R);
+              c.vy += pusherDelta * pusherBoost * energyScale;
+            }
+
+            const inset = getWallInsetAtY(c.y);
+            const gutterLeft = WALL_LEFT + inset + 24;
+            const gutterRight = WALL_RIGHT - inset - 24;
+            if (c.y > BED_TOP_Y + 55) {
+              if (c.x < gutterLeft + 18) {
+                c.vx -= sideGutterPull * energyScale * dt;
+              } else if (c.x > gutterRight - 18) {
+                c.vx += sideGutterPull * energyScale * dt;
+              }
+            }
+
+            // Extra front-lip friction if already over target ratio
+            if (overTarget && c.y > WIN_LINE_Y - 42) {
+              c.vy *= 0.65;
+            }
+
+            c.x += c.vx * dt;
+            c.y += c.vy * dt;
+            c.vx *= bedFriction;
+            c.vy *= bedFriction;
+
+            if (Math.abs(c.vx) < 0.5) c.vx = 0;
+            if (Math.abs(c.vy) < 0.5) c.vy = 0;
+
+            // Tip into dark side house-gutters (lost to house)
+            if (c.y > BED_TOP_Y + 65 && (c.x < WALL_LEFT + inset + 6 || c.x > WALL_RIGHT - inset - 6)) {
+              state.bedCoins.splice(i, 1);
+              continue;
+            }
+
+            if (c.y < BED_TOP_Y + COIN_R) c.y = BED_TOP_Y + COIN_R;
+          }
+
+          if (activePush) {
+            for (let pass = 0; pass < 3; pass++) {
+              resolveCoinCollisions(state.bedCoins, forwardBias, true);
+            }
+          }
+
+          // 8. Squishies physics & spend-locked teetering
+          for (let i = state.squishies.length - 1; i >= 0; i--) {
+            const sq = state.squishies[i];
+            sq.squishVel += -sq.squish * 140 * dt;
+            sq.squishVel *= 0.86;
+            sq.squish += sq.squishVel * dt;
+            sq.teetering = false;
+
+            if (activePush) {
+              const prizeFrictionMult = overTarget ? 0.28 : (generous ? 0.52 : 0.34);
+
+              for (let j = 0; j < state.bedCoins.length; j++) {
+                const c = state.bedCoins[j];
+                const dx = sq.x - c.x;
+                const dy = sq.y - c.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = sq.r + COIN_R * 0.82;
+                if (dist < minDist) {
+                  const safeDist = dist < 0.001 ? 0.001 : dist;
+                  const nx = dist < 0.001 ? 0 : dx / safeDist;
+                  const ny = dist < 0.001 ? 1 : dy / safeDist;
+                  const overlap = minDist - dist;
+                  const pushY = ny > -0.1 ? Math.max(ny, generous ? 0.42 : 0.28) : ny * 0.2;
+                  sq.x += nx * overlap * 0.2 * energyScale;
+                  sq.y += pushY * overlap * prizeFrictionMult * energyScale;
+                  if (overlap > 1.6) sq.squishVel += 1.2;
+                }
+              }
+
+              if (pusherDelta > 0 && sq.y < pusherFrontY + sq.r + 6) {
+                sq.y += pusherDelta * 0.65 * energyScale;
+                sq.squishVel += 0.6;
+              }
+            }
+
+            const inset = getWallInsetAtY(sq.y);
+            sq.x = Math.max(WALL_LEFT + inset + sq.r + 12, Math.min(WALL_RIGHT - inset - sq.r - 12, sq.x));
+            if (sq.y < BED_TOP_Y + sq.r + 8) sq.y = BED_TOP_Y + sq.r + 8;
+
+            // Win-edge check with strict spend lock & teetering drama
+            if (sq.y >= WIN_LINE_Y - 6) {
+              if (activePush && payoutDirector.canDropSquishy()) {
+                state.wonPence += 200;
+                state.squishiesWon += 1;
+                if (margotBalance !== null) margotBalance += 200;
+                updateHUD();
+                toParent({ type: 'win', kind: 'squishy', theme: sq.themeIdx, amount: 200 });
+                audio.playPrizeFanfare();
+                addPopup(sq.x, WIN_LINE_Y - 24, 'SQUISHY! +£2.00', sq.theme.fill);
+                spawnSparkles(sq.x, WIN_LINE_Y - 12, sq.theme.fill, 24);
+                relieveLocalPressure(sq.x, 0.45);
+
+                state.fallingWins.push({
+                  kind: 'squishy',
+                  x: sq.x,
+                  y: sq.y,
+                  vy: 150,
+                  rot: sq.rot,
+                  theme: sq.theme,
+                  r: sq.r
+                });
+
+                const nextTheme = (sq.themeIdx + 1) % SQUISHY_THEMES.length;
+                state.squishies.splice(i, 1);
+
+                // Restock further back on the lower playfield
+                const spawnX = WALL_LEFT + 90 + Math.random() * (WALL_RIGHT - WALL_LEFT - 180);
+                state.squishies.push(createSquishy(spawnX, 385 + Math.random() * 45, nextTheme));
+              } else {
+                // Clamp & teeter dramatically on the lip until spend lock allows it
+                sq.y = WIN_LINE_Y - 6;
+                sq.teetering = true;
+              }
+            }
+          }
+
+          // 9. UK Polymer Banknotes physics & spend-locked teetering
+          for (let i = state.notes.length - 1; i >= 0; i--) {
+            const n = state.notes[i];
+            n.teetering = false;
+
+            if (activePush) {
+              const noteSlide = overTarget ? 0.16 : (generous ? 0.36 : 0.22);
+
+              for (let j = 0; j < state.bedCoins.length; j++) {
+                const c = state.bedCoins[j];
+                const dx = n.x - c.x;
+                const dy = n.y - c.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < 40 && c.y < n.y + 6) {
+                  const safeDist = dist < 0.001 ? 0.001 : dist;
+                  const nx = dist < 0.001 ? 0 : dx / safeDist;
+                  n.x += nx * 0.2 * energyScale;
+                  n.y += noteSlide * energyScale;
+                }
+              }
+
+              if (pusherDelta > 0 && n.y < pusherFrontY + 24) {
+                n.y += pusherDelta * 0.52 * energyScale;
+              }
+            }
+
+            const inset = getWallInsetAtY(n.y);
+            n.x = Math.max(WALL_LEFT + inset + 42, Math.min(WALL_RIGHT - inset - 42, n.x));
+            if (n.y < BED_TOP_Y + 30) n.y = BED_TOP_Y + 30;
+
+            // Win-edge check with strict spend lock & teetering drama
+            if (n.y >= WIN_LINE_Y - 6) {
+              if (activePush && payoutDirector.canDropNote(n.theme.valuePence)) {
+                state.wonPence += n.theme.valuePence;
+                if (margotBalance !== null) margotBalance += n.theme.valuePence;
+                updateHUD();
+                toParent({ type: 'win', kind: 'note', amount: n.theme.valuePence });
+                audio.playPrizeFanfare();
+                addPopup(n.x, WIN_LINE_Y - 28, '+' + n.theme.label + '.00 NOTE!', n.theme.accent);
+                spawnSparkles(n.x, WIN_LINE_Y - 14, n.theme.fill, 28);
+                relieveLocalPressure(n.x, 0.65);
+
+                state.fallingWins.push({
+                  kind: 'note',
+                  x: n.x,
+                  y: n.y,
+                  vy: 140,
+                  rot: n.rot,
+                  theme: n.theme,
+                  w: n.w,
+                  h: n.h
+                });
+
+                state.notes.splice(i, 1);
+
+                // Restock further back; unlock £10 notes once totalSpent >= £10.00
+                const spawnX = WALL_LEFT + 100 + Math.random() * (WALL_RIGHT - WALL_LEFT - 200);
+                const nextKind = state.spentPence >= 1000 && Math.random() < 0.45 ? 'ten' : 'five';
+                state.notes.push(createNote(spawnX, 385 + Math.random() * 45, nextKind));
+              } else {
+                // Clamp & teeter dramatically on the lip until player feeds enough 50p coins
+                n.y = WIN_LINE_Y - 6;
+                n.teetering = true;
+              }
+            }
+          }
+
+          // 10. Front win lip check for 50p coins (strictly blocked unless activePush)
+          for (let i = state.bedCoins.length - 1; i >= 0; i--) {
+            const c = state.bedCoins[i];
+            if (c.y > WIN_LINE_Y) {
+              if (!activePush || (overTarget && Math.random() < 0.65)) {
+                c.y = WIN_LINE_Y - 2;
+                c.vy = 0;
+                continue;
+              }
+
+              state.bedCoins.splice(i, 1);
+              state.wonPence += 50;
+              if (margotBalance !== null) margotBalance += 50;
+              updateHUD();
+              toParent({ type: 'win', kind: 'coin', amount: 50 });
+              audio.playSilverClink(1.26, 0.08);
+              audio.playWinChime();
+              addPopup(c.x, WIN_LINE_Y - 14, '+£0.50', '#e2e8f0');
+              relieveLocalPressure(c.x, 0.14);
+
+              state.fallingWins.push({
+                kind: 'coin',
+                x: c.x,
+                y: c.y,
+                vy: 185,
+                rot: c.rot,
+                spriteIdx: c.spriteIdx
+              });
+            }
+          }
+
+          // 11. Falling won items into bottom chute
+          for (let i = state.fallingWins.length - 1; i >= 0; i--) {
+            const fw = state.fallingWins[i];
+            fw.vy += 580 * dt;
+            fw.y += fw.vy * dt;
+            if (fw.y > H + 60) state.fallingWins.splice(i, 1);
+          }
+
+          // 12. Floating pop-ups & sparkle particles
+          for (let i = state.popups.length - 1; i >= 0; i--) {
+            const pop = state.popups[i];
+            pop.y -= 40 * dt;
+            pop.life -= dt;
+            if (pop.life <= 0) state.popups.splice(i, 1);
+          }
+
+          for (let i = state.particles.length - 1; i >= 0; i--) {
+            const p = state.particles[i];
+            p.vy += 310 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+            if (p.life <= 0) state.particles.splice(i, 1);
+          }
+        }
+
+        // =========================================================================
+        // 8. REALISTIC CANVAS 2D RENDERING
+        // =========================================================================
+        function draw50pCoin(c) {
+          const sprite = coinSprites[c.spriteIdx];
+          if (!sprite) return;
+
+          ctx.save();
+          ctx.translate(c.x, c.y);
+
+          ctx.save();
+          ctx.translate(1.6, 3.2);
+          ctx.rotate(c.rot);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+          trace50pHeptagon(ctx, 0, 0, COIN_R * 0.98);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.rotate(c.rot);
+          ctx.drawImage(sprite, -COIN_SPRITE_SIZE / 2, -COIN_SPRITE_SIZE / 2);
+          ctx.restore();
+        }
+
+        function drawSquishy(sq) {
+          ctx.save();
+          ctx.translate(sq.x, sq.y);
+          const teeterAngle = sq.teetering ? Math.sin(state.time * 9) * 0.08 : 0;
+          ctx.rotate(sq.rot + teeterAngle);
+
+          const scaleX = 1 + sq.squish * 0.14;
+          const scaleY = 1 - sq.squish * 0.12;
+          ctx.scale(scaleX, scaleY);
+
+          const r = sq.r;
+
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+          ctx.beginPath();
+          ctx.ellipse(2, 4.5, r * 1.02, r * 0.94, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const bodyGrad = ctx.createRadialGradient(-r * 0.32, -r * 0.32, 2, 0, 0, r * 1.05);
+          bodyGrad.addColorStop(0, sq.theme.hi);
+          bodyGrad.addColorStop(0.45, sq.theme.fill);
+          bodyGrad.addColorStop(1, sq.theme.edge);
+          ctx.fillStyle = bodyGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.56)';
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.34, -r * 0.38, r * 0.32, r * 0.16, -0.55, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(-r * 0.3, -r * 0.12, 2.4, 0, Math.PI * 2);
+          ctx.arc(r * 0.3, -r * 0.12, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, r * 0.04, r * 0.36, 0.2, Math.PI - 0.2);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        function drawBanknote(n) {
+          ctx.save();
+          ctx.translate(n.x, n.y);
+          const teeterAngle = n.teetering ? Math.sin(state.time * 8 + 1) * 0.06 : 0;
+          ctx.rotate(n.rot + teeterAngle);
+
+          const hw = n.w / 2;
+          const hh = n.h / 2;
+
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+          ctx.fillRect(-hw + 3, -hh + 4, n.w, n.h);
+
+          const noteGrad = ctx.createLinearGradient(-hw, -hh, hw, hh);
+          noteGrad.addColorStop(0, n.theme.fill);
+          noteGrad.addColorStop(1, n.theme.dark);
+          ctx.fillStyle = noteGrad;
+          ctx.fillRect(-hw, -hh, n.w, n.h);
+
+          ctx.strokeStyle = n.theme.accent;
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(-hw + 2.5, -hh + 2.5, n.w - 5, n.h - 5);
+
+          const foilGrad = ctx.createLinearGradient(hw - 18, -hh, hw - 6, hh);
+          foilGrad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+          foilGrad.addColorStop(0.5, 'rgba(186, 230, 253, 0.45)');
+          foilGrad.addColorStop(1, 'rgba(255, 255, 255, 0.78)');
+          ctx.fillStyle = foilGrad;
+          ctx.fillRect(hw - 17, -hh + 4, 10, n.h - 8);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 14px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(n.theme.label, -hw + 7, 1);
+
+          ctx.restore();
+        }
+
+        function render() {
+          ctx.clearRect(0, 0, W, H);
+
+          // 1. Dark cabinet interior
+          ctx.fillStyle = '#0c1217';
+          ctx.fillRect(0, 0, W, H);
+
+          // 2. Hexagonal honeycomb backplate
+          ctx.drawImage(honeycombCanvas, WALL_LEFT, PEGBOARD_TOP);
+
+          // 3. Lower coin bed metallic tray
+          const bedGrad = ctx.createLinearGradient(0, BED_TOP_Y, 0, WIN_LINE_Y);
+          bedGrad.addColorStop(0, '#141c23');
+          bedGrad.addColorStop(0.6, '#1a242d');
+          bedGrad.addColorStop(1, '#11181f');
+          ctx.fillStyle = bedGrad;
+          ctx.fillRect(WALL_LEFT, BED_TOP_Y, WALL_RIGHT - WALL_LEFT, WIN_LINE_Y - BED_TOP_Y);
+
+          // 4. Dark recessed side house-gutters
+          ctx.fillStyle = '#05080b';
+          ctx.beginPath();
+          ctx.moveTo(WALL_LEFT, BED_TOP_Y + 60);
+          ctx.lineTo(WALL_LEFT + 16, BED_TOP_Y + 60);
+          ctx.lineTo(WALL_LEFT + 38, WIN_LINE_Y);
+          ctx.lineTo(WALL_LEFT + 22, WIN_LINE_Y);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(WALL_RIGHT, BED_TOP_Y + 60);
+          ctx.lineTo(WALL_RIGHT - 16, BED_TOP_Y + 60);
+          ctx.lineTo(WALL_RIGHT - 38, WIN_LINE_Y);
+          ctx.lineTo(WALL_RIGHT - 22, WIN_LINE_Y);
+          ctx.closePath();
+          ctx.fill();
+
+          // 5. Front winning drop chute & brushed chrome lip
+          const chuteGrad = ctx.createLinearGradient(0, WIN_LINE_Y, 0, H);
+          chuteGrad.addColorStop(0, '#040709');
+          chuteGrad.addColorStop(1, '#0c1318');
+          ctx.fillStyle = chuteGrad;
+          ctx.fillRect(WALL_LEFT, WIN_LINE_Y, WALL_RIGHT - WALL_LEFT, H - WIN_LINE_Y);
+
+          const lipGrad = ctx.createLinearGradient(0, WIN_LINE_Y - 3, 0, WIN_LINE_Y + 5);
+          lipGrad.addColorStop(0, '#94a3b8');
+          lipGrad.addColorStop(0.5, '#e2e8f0');
+          lipGrad.addColorStop(1, '#334155');
+          ctx.fillStyle = lipGrad;
+          ctx.fillRect(WALL_LEFT + 22, WIN_LINE_Y - 2, WALL_RIGHT - WALL_LEFT - 44, 6);
+
+          // 6. Lower bed coins, UK polymer notes & glossy squishies
+          for (let i = 0; i < state.bedCoins.length; i++) draw50pCoin(state.bedCoins[i]);
+          for (let i = 0; i < state.notes.length; i++) drawBanknote(state.notes[i]);
+          for (let i = 0; i < state.squishies.length; i++) drawSquishy(state.squishies[i]);
+
+          // 7. Brushed stainless steel moving pusher shelf + dynamic contact shadow
+          const pusherFrontY = state.pusherY + PUSHER_DEPTH;
+
+          const shadowGrad = ctx.createLinearGradient(0, pusherFrontY, 0, pusherFrontY + 26);
+          shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+          shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = shadowGrad;
+          ctx.fillRect(WALL_LEFT, pusherFrontY, WALL_RIGHT - WALL_LEFT, 26);
+
+          const steelGrad = ctx.createLinearGradient(WALL_LEFT, state.pusherY, WALL_RIGHT, pusherFrontY);
+          steelGrad.addColorStop(0, '#64748b');
+          steelGrad.addColorStop(0.25, '#94a3b8');
+          steelGrad.addColorStop(0.5, '#cbd5e1');
+          steelGrad.addColorStop(0.75, '#94a3b8');
+          steelGrad.addColorStop(1, '#475569');
+          ctx.fillStyle = steelGrad;
+          ctx.fillRect(WALL_LEFT, state.pusherY, WALL_RIGHT - WALL_LEFT, PUSHER_DEPTH);
+
+          const edgeGrad = ctx.createLinearGradient(0, pusherFrontY - 9, 0, pusherFrontY);
+          edgeGrad.addColorStop(0, '#e2e8f0');
+          edgeGrad.addColorStop(0.5, '#64748b');
+          edgeGrad.addColorStop(1, '#1e293b');
+          ctx.fillStyle = edgeGrad;
+          ctx.fillRect(WALL_LEFT, pusherFrontY - 9, WALL_RIGHT - WALL_LEFT, 9);
+
+          // 8. Upper pusher shelf coins
+          for (let i = 0; i < state.shelfCoins.length; i++) draw50pCoin(state.shelfCoins[i]);
+
+          // 9. Chrome pegs on honeycomb backplate
+          for (let i = 0; i < pegs.length; i++) {
+            const p = pegs[i];
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.beginPath();
+            ctx.arc(p.x + 1.5, p.y + 2.5, p.r, 0, Math.PI * 2);
+            ctx.fill();
+
+            const pegGrad = ctx.createRadialGradient(p.x - 2, p.y - 2, 1, p.x, p.y, p.r);
+            pegGrad.addColorStop(0, '#ffffff');
+            pegGrad.addColorStop(0.55, '#cbd5e1');
+            pegGrad.addColorStop(1, '#475569');
+            ctx.fillStyle = pegGrad;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // 10. Falling coins through pegboard & falling won items
+          for (let i = 0; i < state.fallingCoins.length; i++) draw50pCoin(state.fallingCoins[i]);
+          for (let i = 0; i < state.fallingWins.length; i++) {
+            const fw = state.fallingWins[i];
+            if (fw.kind === 'coin') draw50pCoin(fw);
+            else if (fw.kind === 'squishy') drawSquishy({ ...fw, squish: 0, teetering: false });
+            else if (fw.kind === 'note') drawBanknote({ ...fw, teetering: false });
+          }
+
+          // 11. Side cabinet bumpers
+          ctx.fillStyle = '#0e2426';
+          ctx.strokeStyle = '#1f5459';
+          ctx.lineWidth = 2;
+
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(WALL_LEFT, 0);
+          ctx.lineTo(WALL_LEFT, BED_TOP_Y);
+          ctx.lineTo(WALL_LEFT + 24, WIN_LINE_Y);
+          ctx.lineTo(0, WIN_LINE_Y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(W, 0);
+          ctx.lineTo(WALL_RIGHT, 0);
+          ctx.lineTo(WALL_RIGHT, BED_TOP_Y);
+          ctx.lineTo(WALL_RIGHT - 24, WIN_LINE_Y);
+          ctx.lineTo(W, WIN_LINE_Y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // 12. Top coin slot rail & chrome gliding dispenser
+          ctx.fillStyle = '#0f171e';
+          ctx.fillRect(0, 0, W, PEGBOARD_TOP);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(WALL_LEFT, SLOT_Y - 3, WALL_RIGHT - WALL_LEFT, 6);
+
+          const slotGrad = ctx.createLinearGradient(state.slotX - 22, SLOT_Y - 12, state.slotX + 22, SLOT_Y + 12);
+          slotGrad.addColorStop(0, '#f1f5f9');
+          slotGrad.addColorStop(0.5, '#94a3b8');
+          slotGrad.addColorStop(1, '#475569');
+          ctx.fillStyle = slotGrad;
+          drawRoundedRect(ctx, state.slotX - 22, SLOT_Y - 13, 44, 26, 6);
+          ctx.fill();
+
+          ctx.fillStyle = '#020617';
+          drawRoundedRect(ctx, state.slotX - 3, SLOT_Y - 7, 6, 15, 2);
+          ctx.fill();
+
+          // 13. Sparkle particles & floating win pop-ups
+          for (let i = 0; i < state.particles.length; i++) {
+            const p = state.particles[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+            ctx.fillStyle = p.colour;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          for (let i = 0; i < state.popups.length; i++) {
+            const pop = state.popups[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, (pop.life / pop.maxLife) * 1.4));
+            ctx.font = '900 20px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+            ctx.strokeText(pop.text, pop.x, pop.y);
+            ctx.fillStyle = pop.colour;
+            ctx.fillText(pop.text, pop.x, pop.y);
+            ctx.restore();
+          }
+
+          // 14. Subtle diagonal cabinet glass reflection
+          ctx.save();
+          const glassGrad = ctx.createLinearGradient(0, 0, W * 0.82, H * 0.62);
+          glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.055)');
+          glassGrad.addColorStop(0.28, 'rgba(255, 255, 255, 0.015)');
+          glassGrad.addColorStop(0.32, 'rgba(255, 255, 255, 0)');
+          glassGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = glassGrad;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+
+        // =========================================================================
+        // 9. IMMEDIATE INITIAL POPULATE & 60FPS ANIMATION LOOP
+        // =========================================================================
+        populateMachine();
+        updateHUD();
+        render();
+
+        let lastTime = performance.now();
+        function loop(now) {
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+          update(dt);
+          render();
+          requestAnimationFrame(loop);
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGame);
+      } else {
+        initGame();
+      }
+    })();
+  </script>
+</body>
+</html>

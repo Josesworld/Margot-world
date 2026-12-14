@@ -1339,6 +1339,7 @@
         if (quiz) closeQuiz();
         if (listening) stopListening();
         if (cabinetOpen) closeCabinet();
+        if (arcadeOpen) closeArcade();
         if (trade) closeTrade();
         else if (talkingTo && !shopOpen) endConvo();
         if (bagOpen) toggleBag(false);
@@ -2323,8 +2324,14 @@
       crown: { name: "Royal Crown", icon: "👑", price: 0, words: ["crown", "royal"] },
       trophy: { name: "Golden Trophy", icon: "🏆", price: 0, words: ["trophy"], keep: true },
       autograph: { name: "Sir Cuddles Autograph", icon: "✍️", price: 0, words: ["autograph"], keep: true, plain: true },
-      goldteddy: { name: "Golden Teddy", icon: "🧸", price: 0, words: ["golden teddy", "gold teddy"], keep: true }
+      goldteddy: { name: "Golden Teddy", icon: "🧸", price: 0, words: ["golden teddy", "gold teddy"], keep: true },
+      arcadecyan: { name: "Arcade Cyan", icon: "🔷", price: 0, words: ["arcade", "cyan"] },
+      arcadepink: { name: "Arcade Pink", icon: "🩷", price: 0, words: ["arcade", "pink squishie"] },
+      arcadelime: { name: "Arcade Lime", icon: "🍀", price: 0, words: ["arcade", "lime"] },
+      arcadeyellow: { name: "Arcade Yellow", icon: "⭐", price: 0, words: ["arcade", "yellow squishie"] }
     };
+    // Maps Penny Falls' own theme index (Cyan/Pink/Lime/Yellow, in that order) to a squishie id
+    const ARCADE_SQUISHIE_BY_THEME = ["arcadecyan", "arcadepink", "arcadelime", "arcadeyellow"];
     const SQUISH_SHOP = ["orange", "strawberry", "bun", "icecream", "doughnut", "cat", "panda", "unicorn"];
 
     // Little kawaii foam-toy models: soft rounded shapes with dot eyes and rosy cheeks
@@ -2396,6 +2403,12 @@
         ball(0x9fd8ff, 0.3, 0.3, 0.3, 0, 0.8, -0.3);
         ball(0xc9a8f0, 0.3, 0.3, 0.3, 0.1, 0.55, -0.42);
         ball(0xffb3d9, 0.3, 0.3, 0.3, -0.1, 0.3, -0.42);
+      } else if (id === "arcadecyan" || id === "arcadepink" || id === "arcadelime" || id === "arcadeyellow") {
+        // Plain glossy ball, same shape the Penny Falls machine itself draws them as
+        const bodyHex = { arcadecyan: 0x22d3ee, arcadepink: 0xf472b6, arcadelime: 0xa3e635, arcadeyellow: 0xfacc15 }[id];
+        ball(bodyHex, 1, 0.92, 1, 0, 0.45, 0);
+        ball(0xffffff, 0.3, 0.16, 0.22, -0.18, 0.72, 0.4);
+        fy = 0.42; fz = 0.47;
       }
       [-1, 1].forEach((s) => {
         ball(eye, 0.09, 0.1, 0.06, s * 0.14, fy + 0.03, fz);
@@ -2689,6 +2702,105 @@
       name: "H&B", wall: M(0xfff6e0), trimHex: 0xff9a3c, floor: ["#f7ecd6", "#ffffff"],
       awning: ["#ff9a3c", "#ffffff"], sign: "H&B Home", signBg: "#ff9a3c", signFg: "#ffffff"
     }, 0xff9a3c, [[0xc98a4b, 0.6, 0.5, 0.5], [0x9fe0c6, 0.4, 0.7, 0.4], [0xffb3d1, 0.5, 0.4, 0.5], [0x4caf50, 0.45, 0.6, 0.45]]);
+
+    // ---- The Arcade: a big, neon-lit games room with a real Penny Falls machine ----
+    const ARCADE_X = 350;
+    const arcade = makeBuilding(ARCADE_X, false, {
+      W: 34, D: 18, doorW: 4.4,
+      name: "Arcade", wall: M(0x241b3d), trim: M(0xff2fb0, 0.3), floor: ["#180f2c", "#2a1f4a"],
+      awning: ["#ff2fb0", "#2fe0ff"], sign: "ARCADE", signW: 10, signSize: 76, signBg: "#120a24", signFg: "#2fe0ff"
+    });
+    const arcadeNeonPink = M(0xff2fb0, 0.25);
+    arcadeNeonPink.emissive = new THREE.Color(0xff2fb0);
+    arcadeNeonPink.emissiveIntensity = 0.55;
+    const arcadeNeonCyan = M(0x2fe0ff, 0.25);
+    arcadeNeonCyan.emissive = new THREE.Color(0x2fe0ff);
+    arcadeNeonCyan.emissiveIntensity = 0.55;
+    // Glowing skirting strips along both side walls
+    arcade.box(0.1, 0.5, arcade.D - 1, -arcade.W / 2 + 0.3, 0.3, arcade.D / 2, arcadeNeonCyan, { castShadow: false });
+    arcade.box(0.1, 0.5, arcade.D - 1, arcade.W / 2 - 0.3, 0.3, arcade.D / 2, arcadeNeonPink, { castShadow: false });
+    // A row of plain decorative cabinets along the back wall, just for atmosphere
+    [-11, -5.5, 5.5, 11].forEach((lx, i) => {
+      const glowMat = i % 2 ? arcadeNeonCyan : arcadeNeonPink;
+      arcade.box(1.8, 2.6, 1.3, lx, 1.3, arcade.D - 1.4, M(0x16102a), { solid: true });
+      arcade.box(1.2, 1.1, 0.1, lx, 1.9, arcade.D - 0.76, glowMat, { castShadow: false });
+    });
+    // The star attraction: a real coin-pusher machine Margot can actually play
+    const ARCADE_MACHINE = { x: ARCADE_X, z: arcade.zf(11) };
+    ARCADE_MACHINE.frontX = ARCADE_MACHINE.x;
+    ARCADE_MACHINE.frontZ = arcade.zf(8.4);
+    arcade.box(2.6, 0.5, 2.0, 0, 0.25, 11, M(0x16102a), { solid: true });                 // plinth
+    arcade.box(2.3, 3.3, 1.7, 0, 2.15, 11, M(0x2a2048), { solid: true });                  // cabinet body
+    arcade.box(1.9, 1.5, 0.1, 0, 2.7, 10.12, M(0x0a0714, 0.4), { castShadow: false });     // dark glass front
+    arcade.box(1.6, 0.9, 0.14, 0, 2.55, 10.08, M(0xc9d8ff, 0.3), { castShadow: false }).material.emissive = new THREE.Color(0x8fd3ff);
+    arcade.box(2.4, 0.5, 1.8, 0, 3.95, 11, arcadeNeonPink, { castShadow: false });         // glowing marquee
+    const machineSign = makeSignBoard(["PENNY", "FALLS"], 2.4, 1.1, "#120a24", "#ffd21f", 48, ARCADE_MACHINE.x, 4.0, arcade.zf(10.1), false);
+    colliders.push({ minX: ARCADE_MACHINE.x - 1.3, maxX: ARCADE_MACHINE.x + 1.3, minY: 0, maxY: 4.4, minZ: Math.min(arcade.zf(10), arcade.zf(12)), maxZ: Math.max(arcade.zf(10), arcade.zf(12)), active: true });
+
+    // Simple shiny coin prop, shared by the Obby's prize pile and Squishie Rain
+    const rainCoinGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.1, 14);
+    const rainCoinMat = new THREE.MeshStandardMaterial({ color: 0xffd21f, metalness: 0.6, roughness: 0.3, emissive: 0x7a5a00, emissiveIntensity: 0.3 });
+
+    // ---- The Obby: a little jump course behind the Arcade, with a prize at the top ----
+    const OBBY_PLATFORMS = [
+      { x: 350, z: -14, w: 6, d: 6, h: 1.2 },
+      { x: 356, z: -21, w: 4, d: 4, h: 2.7 },
+      { x: 344, z: -28, w: 4, d: 4, h: 4.2 },
+      { x: 356, z: -35, w: 4, d: 4, h: 5.7 },
+      { x: 344, z: -42, w: 4, d: 4, h: 7.2 },
+      { x: 350, z: -49, w: 7, d: 7, h: 8.7 }
+    ];
+    const OBBY_COLOURS = [0xff6fa8, 0xffd23f, 0x4fd2ff, 0x7cff6a, 0xb24fff, 0xffa94f];
+    OBBY_PLATFORMS.forEach((p, i) => {
+      addBox(p.w, 0.6, p.d, p.x, p.h - 0.3, p.z, M(OBBY_COLOURS[i % OBBY_COLOURS.length], 0.5), { castShadow: true });
+      addBox(p.w, 0.08, p.d, p.x, p.h + 0.02, p.z, trimWhite, { castShadow: false });
+      raisedAreas.push({ minX: p.x - p.w / 2, maxX: p.x + p.w / 2, minZ: p.z - p.d / 2, maxZ: p.z + p.d / 2, h: p.h });
+    });
+    const OBBY_TOP = OBBY_PLATFORMS[OBBY_PLATFORMS.length - 1];
+    const obbySignPost = addBox(0.1, 3, 0.1, OBBY_TOP.x - 3, OBBY_TOP.h + 1.5, OBBY_TOP.z - 3, lampMetalMat, { solid: false, castShadow: false });
+    makeSignBoard(["Obby"], 2.4, 0.7, "#ff2fb0", "#ffffff", 60, OBBY_TOP.x - 3, OBBY_TOP.h + 3, OBBY_TOP.z - 3, false);
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(rainCoinGeo, rainCoinMat);
+      m.rotation.x = Math.PI / 2;
+      m.position.set(OBBY_TOP.x + (i % 3 - 1) * 0.7, OBBY_TOP.h + 0.16, OBBY_TOP.z + (Math.floor(i / 3) - 0.5) * 0.7);
+      scene.add(m);
+    }
+    const obbyGold = new THREE.MeshStandardMaterial({ color: 0xf7d060, metalness: 0.75, roughness: 0.25 });
+    const obbyTrophyModel = new THREE.Group();
+    (function () {
+      const add = (geo, x, y, z) => {
+        const m = new THREE.Mesh(geo, obbyGold);
+        m.position.set(x, y, z);
+        obbyTrophyModel.add(m);
+        return m;
+      };
+      add(new THREE.BoxGeometry(0.34, 0.1, 0.34), 0, 0.05, 0);
+      add(new THREE.CylinderGeometry(0.05, 0.08, 0.18, 10), 0, 0.19, 0);
+      add(new THREE.CylinderGeometry(0.24, 0.1, 0.32, 16), 0, 0.44, 0);
+      [-1, 1].forEach((s) => add(new THREE.TorusGeometry(0.1, 0.025, 6, 12), s * 0.26, 0.46, 0));
+    })();
+    obbyTrophyModel.scale.setScalar(1.8);
+    obbyTrophyModel.position.set(OBBY_TOP.x, OBBY_TOP.h, OBBY_TOP.z);
+    scene.add(obbyTrophyModel);
+    let obbyCooldown = 0;
+    function updateObby(dt) {
+      if (obbyCooldown > 0) {
+        obbyCooldown -= dt;
+        return;
+      }
+      if (Math.hypot(player.position.x - OBBY_TOP.x, player.position.z - OBBY_TOP.z) < 2.6 && Math.abs(player.position.y - OBBY_TOP.h) < 1.2) {
+        obbyCooldown = 6;
+        if (!squishieBag.trophy) {
+          addSquishie("trophy");
+          renderBag();
+          toast("🏆 You made it to the top! Golden Trophy squishie!", 3200);
+        } else {
+          coins += 30;
+          renderHotbar();
+          toast("🏆 Back at the top again! +30 coins", 2400);
+        }
+      }
+    }
 
     // ---- Concert hall (open every day) ----
     const HALL_X = 210;
@@ -4817,6 +4929,7 @@
       if (data.social) {
         social.npcWear = data.social.npcWear || {};
         social.gigDay = data.social.gigDay;
+        social.spinDay = Math.max(0, Math.floor(Number(data.social.spinDay) || 0));
         social.danceBest = data.social.danceBest || 0;
         social.chatPts = data.social.chatPts || {};
         social.chatDay = data.social.chatDay || {};
@@ -7780,7 +7893,7 @@
     // A small model of anything that can go in the cabinet, standing on y = 0
     function makeDisplayItem(key) {
       const id = key.slice(2);
-      if (key.charAt(0) === "s" && SQUISH_SHOP.indexOf(id) >= 0) {
+      if (key.charAt(0) === "s" && (SQUISH_SHOP.indexOf(id) >= 0 || ARCADE_SQUISHIE_BY_THEME.indexOf(id) >= 0)) {
         const m = makeSquishie(id);
         m.scale.setScalar(id === "unicorn" ? 0.6 : 0.62);
         return m;
@@ -7974,6 +8087,53 @@
       cabinetPanel.style.display = "none";
       if (cabAdded) margotSay(cabCur.items.length >= 10 ? "My collection looks amazing!" : "That looks lovely on the shelf.", 3);
     }
+
+    // ---- The Arcade's Penny Falls machine: a real page in an iframe, kept in
+    // sync with Margot's actual coins and squishie bag over postMessage ----
+    const arcadePanel = document.getElementById("arcadePanel");
+    const arcadeFrame = document.getElementById("arcadeFrame");
+    let arcadeOpen = false;
+    function sendArcadeBalance() {
+      if (arcadeOpen && arcadeFrame && arcadeFrame.contentWindow) {
+        arcadeFrame.contentWindow.postMessage({ source: "margotWorld", type: "coins", coins }, "*");
+      }
+    }
+    window.addEventListener("message", (e) => {
+      const d = e.data;
+      if (!d || d.source !== "pennyFalls" || !arcadeOpen || !arcadeFrame || e.source !== arcadeFrame.contentWindow) return;
+      if (d.type === "ready") sendArcadeBalance();
+      else if (d.type === "spend") {
+        coins = Math.max(0, coins - (Number(d.amount) || 0));
+        renderHotbar();
+      } else if (d.type === "win") {
+        if (d.amount) {
+          coins += Number(d.amount) || 0;
+          renderHotbar();
+        }
+        if (d.kind === "squishy" && typeof d.theme === "number") {
+          addSquishie(ARCADE_SQUISHIE_BY_THEME[d.theme] || ARCADE_SQUISHIE_BY_THEME[0]);
+          renderBag();
+          toast("Squishie won! It's in your Bag.", 2400);
+        }
+      }
+    });
+    function openArcade() {
+      closeShop();
+      toggleBag(false);
+      if (wardrobeOpen) toggleWardrobe(false);
+      if (decorOpen) toggleDecor(false);
+      if (talkingTo) endConvo();
+      arcadeOpen = true;
+      arcadePanel.style.display = "block";
+      arcadeFrame.src = "arcade/penny-falls.html";
+    }
+    function closeArcade() {
+      if (!arcadeOpen) return;
+      arcadeOpen = false;
+      arcadePanel.style.display = "none";
+      arcadeFrame.src = "about:blank";
+    }
+    document.getElementById("arcadeCloseBtn").addEventListener("click", closeArcade);
     function cabinetMove(step, column) {
       const entries = cabinetEntries();
       if (column) {
@@ -8226,8 +8386,8 @@
       // Two separate speed zones, scattered to different, less predictable
       // spots along the main road rather than both sitting by the shops.
       zones: [
-        { limit: 40, camX: -60, zoneA: -90, zoneB: -30, signZ: 13.7, camZ: 24.3 },
-        { limit: 50, camX: 380, zoneA: 350, zoneB: 410, signZ: 13.7, camZ: 24.3 }
+        { limit: 40, camX: -60, zoneA: -72, zoneB: -48, signZ: 13.7, camZ: 24.3 },
+        { limit: 50, camX: 380, zoneA: 368, zoneB: 392, signZ: 13.7, camZ: 24.3 }
       ]
     };
     const jailDoorCollider = { minX: JAIL_X + 2.05, maxX: JAIL_X + 2.35, minY: 0, maxY: 4.5, minZ: station.zf(7), maxZ: station.zf(5), active: false };
@@ -8348,7 +8508,7 @@
         sx.textBaseline = "middle";
         sx.fillText(String(zone.limit), 64, 68);
         const signMat = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(sc), roughness: 0.6 });
-        const signX = zone.zoneA, signZ = zone.signZ;
+        const signX = zone.camX, signZ = zone.signZ;
         addBox(0.14, 3.4, 0.14, signX, 1.7, signZ, lampMetalMat, { solid: true });
         [-1, 1].forEach((s) => {
           const disc = new THREE.Mesh(discGeo, signMat);
@@ -8754,12 +8914,16 @@
       if (driving) {
         const mph = Math.round(Math.abs(carSpeed) * 1.6);
         const x = car.position.x;
+        // Both signs live on the High Street road bed only (z 8-30) - a car
+        // crossing the same X on a different street (e.g. Bramble Row)
+        // must not trip a camera it was never anywhere near.
+        const onHighStreet = car.position.z > 8 && car.position.z < 30;
         JAIL.zones.forEach((zone) => {
-          if (x > zone.zoneA && x < zone.zoneB && mph > zone.limit && dogTime - zoneWarnAt > 45) {
+          if (onHighStreet && x > zone.zoneA && x < zone.zoneB && mph > zone.limit && dogTime - zoneWarnAt > 45) {
             zoneWarnAt = dogTime;
             toast(zone.limit + " mph zone! Watch your speed", 2600);
           }
-          if ((jailLastCarX - zone.camX) * (x - zone.camX) < 0 && mph > zone.limit) jailCatch("speed", mph, zone.limit);
+          if (onHighStreet && (jailLastCarX - zone.camX) * (x - zone.camX) < 0 && mph > zone.limit) jailCatch("speed", mph, zone.limit);
         });
         jailLastCarX = x;
       } else jailLastCarX = car.position.x;
@@ -8876,6 +9040,110 @@
         c.vy = 4 + Math.random() * 4;
         c.life = 1.1 + Math.random() * 0.5;
       });
+    }
+
+    // ---- Daily Spin Wheel: a free spin once a day, just outside the house ----
+    const SPIN_SPOT = { x: 24, z: 9.5 };
+    const SPIN_SEGMENTS = [
+      { kind: "coins", amount: 20, icon: "🪙", color: "#ffd23f" },
+      { kind: "squishie", icon: "🧸", color: "#ff6fa8" },
+      { kind: "coins", amount: 50, icon: "💰", color: "#7cff6a" },
+      { kind: "hat", icon: "🎉", color: "#4fd2ff" },
+      { kind: "coins", amount: 20, icon: "🪙", color: "#ffd23f" },
+      { kind: "squishie", icon: "🧸", color: "#ff6fa8" },
+      { kind: "coins", amount: 80, icon: "💰", color: "#b24fff" },
+      { kind: "hat", icon: "🎉", color: "#4fd2ff" }
+    ];
+    const SPIN_WEIGHTS = [3, 1, 3, 1, 2, 1, 2, 1];
+    function makeSpinWheelTexture() {
+      const size = 512;
+      const c = document.createElement("canvas");
+      c.width = size; c.height = size;
+      const ctx = c.getContext("2d");
+      const cx = size / 2, cy = size / 2, r = size / 2 - 6;
+      const n = SPIN_SEGMENTS.length;
+      SPIN_SEGMENTS.forEach((seg, i) => {
+        const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, a0, a1);
+        ctx.closePath();
+        ctx.fillStyle = seg.color;
+        ctx.fill();
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate((a0 + a1) / 2);
+        ctx.font = "bold 56px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(seg.icon, r * 0.62, 0);
+        ctx.restore();
+      });
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      return new THREE.CanvasTexture(c);
+    }
+    const wheelPost = addBox(0.3, 2.6, 0.3, SPIN_SPOT.x, 1.3, SPIN_SPOT.z, lampMetalMat, { solid: true, castShadow: true });
+    const wheelBacking = new THREE.Mesh(new THREE.CircleGeometry(2.35, 32), M(0x2c3e70, 0.6));
+    wheelBacking.position.set(SPIN_SPOT.x, 2.6, SPIN_SPOT.z - 0.17);
+    scene.add(wheelBacking);
+    const wheelMesh = new THREE.Mesh(new THREE.CircleGeometry(2.2, 32), new THREE.MeshStandardMaterial({ map: makeSpinWheelTexture(), roughness: 0.5 }));
+    wheelMesh.position.set(SPIN_SPOT.x, 2.6, SPIN_SPOT.z - 0.14);
+    scene.add(wheelMesh);
+    const wheelPointer = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 3), M(0xff2fb0, 0.4));
+    wheelPointer.position.set(SPIN_SPOT.x, 2.6 + 2.35, SPIN_SPOT.z - 0.1);
+    wheelPointer.rotation.z = Math.PI;
+    scene.add(wheelPointer);
+    makeSignBoard(["Daily Spin!"], 3.2, 0.7, "#ff2fb0", "#ffffff", 56, SPIN_SPOT.x, 2.6 + 3.0, SPIN_SPOT.z - 0.1, false);
+    let spinState = null;
+    function spinWheelInteract() {
+      if (social.spinDay === dayCount) {
+        toast("Come back tomorrow for another free spin!", 2600);
+        return;
+      }
+      if (spinState) return;
+      let total = 0;
+      SPIN_WEIGHTS.forEach((w) => (total += w));
+      let r = Math.random() * total, idx = 0;
+      for (; idx < SPIN_WEIGHTS.length - 1; idx++) {
+        if (r < SPIN_WEIGHTS[idx]) break;
+        r -= SPIN_WEIGHTS[idx];
+      }
+      const n = SPIN_SEGMENTS.length;
+      const targetAngle = wheelMesh.rotation.z - Math.PI * 2 * 4 - ((idx + 0.5) / n) * Math.PI * 2;
+      spinState = { t: 0, duration: 3.2, from: wheelMesh.rotation.z, to: targetAngle, idx };
+      social.spinDay = dayCount;
+      tone("sawtooth", 200, 80, 3.0, 0.05);
+    }
+    function grantSpinPrize(seg) {
+      if (seg.kind === "coins") {
+        coins += seg.amount;
+        renderHotbar();
+        toast("🎉 The wheel landed on " + seg.amount + " coins!", 3000);
+      } else if (seg.kind === "hat") {
+        addCloset("partyhat", false);
+        toast("🎉 The wheel landed on a Party Hat! Check your Wardrobe.", 3000);
+      } else {
+        const pool = SQUISH_SHOP.concat(ARCADE_SQUISHIE_BY_THEME);
+        addSquishie(pool[Math.floor(Math.random() * pool.length)]);
+        renderBag();
+        toast("🎉 The wheel landed on a mystery squishie! Check your Bag.", 3000);
+      }
+      puffConfetti(SPIN_SPOT.x, 2.6, SPIN_SPOT.z + 0.4);
+    }
+    function updateSpinWheel(dt) {
+      if (!spinState) return;
+      spinState.t += dt;
+      const p = Math.min(1, spinState.t / spinState.duration);
+      const eased = 1 - Math.pow(1 - p, 3); // ease-out, so it slows to a stop
+      wheelMesh.rotation.z = spinState.from + (spinState.to - spinState.from) * eased;
+      if (p >= 1) {
+        grantSpinPrize(SPIN_SEGMENTS[spinState.idx]);
+        spinState = null;
+      }
     }
 
     // ---- The delivery man ----
@@ -9336,8 +9604,12 @@
       if (!scooting) consider({ type: "scooter" }, d2(scooter.position.x, scooter.position.z), 2.6);
       if (cuddles.visible) consider({ type: "cuddles" }, d2(CUDDLES.x, CUDDLES.z + 1.2), 3.2);
       if (delivery) consider({ type: "courier" }, d2(courier.group.position.x, courier.group.position.z), 3.2);
+      consider({ type: "arcade" }, d2(ARCADE_MACHINE.frontX, ARCADE_MACHINE.frontZ), 3.6);
+      consider({ type: "spinwheel" }, d2(SPIN_SPOT.x, SPIN_SPOT.z), 3.2);
     }
     function extrasPrompt(type, key) {
+      if (type === "arcade") return "Press " + key + " to play Penny Falls (50p a go)";
+      if (type === "spinwheel") return social.spinDay === dayCount ? "Come back tomorrow for another free spin!" : "Press " + key + " to spin the Daily Prize Wheel";
       if (type === "parcel") return "Press " + key + " to open your parcel";
       if (type === "scooter") return "Press " + key + " to ride your pink e-scooter";
       if (type === "cuddles") return "Press " + key + " to ask Sir Cuddles for his autograph";
@@ -9362,6 +9634,144 @@
       updateDelivery(dt);
       updateScooter(dt);
       updateCuddles(dt);
+    }
+
+    // ==================================================================
+    // Random, harmless town events: every few minutes, something fun
+    // happens on its own - Squishie Rain, a disco in the town square, or a
+    // giant beach ball bouncing down the High Street. Purely for flavour:
+    // none of them block anything, have a collider, or can hurt Margot.
+    // ==================================================================
+    let townEvent = null;
+    let townEventTimer = 70 + Math.random() * 110;     // first event 70-180s after load
+    let townEventLastKind = null;
+    const TOWN_SQUARE = { x: 225, z: 10 };
+
+    // -- Squishie Rain: coins fall from the sky and can be run under to collect --
+    function startSquishieRain() {
+      const drops = [];
+      for (let i = 0; i < 22; i++) {
+        const m = new THREE.Mesh(rainCoinGeo, rainCoinMat);
+        m.rotation.x = Math.PI / 2;
+        m.position.set(BOUNDS.minX + 20 + Math.random() * (BOUNDS.maxX - BOUNDS.minX - 40), 16 + Math.random() * 14, 2 + Math.random() * 22);
+        m.castShadow = true;
+        scene.add(m);
+        drops.push({ m, vy: 0, collected: false });
+      }
+      townEvent = { kind: "rain", t: 0, duration: 16, drops };
+      toast("🪙 Squishie Rain! Run under the falling coins!", 3200);
+    }
+    function updateSquishieRain(dt) {
+      townEvent.drops.forEach((d) => {
+        if (d.collected) return;
+        if (d.m.position.y > 0.3) {
+          d.vy -= 28 * dt;
+          d.m.position.y = Math.max(0.3, d.m.position.y + d.vy * dt);
+          d.m.rotation.z += dt * 5;
+        }
+        if (Math.hypot(player.position.x - d.m.position.x, player.position.z - d.m.position.z) < 2.3) {
+          d.collected = true;
+          d.m.visible = false;
+          coins += 10;
+          renderHotbar();
+          tone("triangle", 1400, 1900, 0.12, 0.08);
+        }
+      });
+    }
+
+    // -- Disco in the town square: flashing lights, and every NPC gets a wobble/spin --
+    const DISCO_COLORS = [0xff4fa0, 0x4fd2ff, 0xfff24f, 0x7cff4f, 0xb24fff];
+    function startDisco() {
+      const lights = DISCO_COLORS.map((c, i) => {
+        const l = new THREE.PointLight(c, 2.2, 30, 1.6);
+        l.position.set(TOWN_SQUARE.x + (i - 2) * 9, 6, TOWN_SQUARE.z);
+        scene.add(l);
+        return l;
+      });
+      townEvent = { kind: "disco", t: 0, duration: 22, lights };
+      toast("🕺 Disco in the town square! Everyone's dancing!", 3200);
+    }
+    function updateDisco(dt) {
+      townEvent.lights.forEach((l, i) => {
+        l.intensity = 1.1 + Math.abs(Math.sin(townEvent.t * 5 + i * 1.3)) * 2.4;
+      });
+      for (let i = 0; i < npcs.length; i++) {
+        const n = npcs[i];
+        if (n.jailed) continue;
+        const s = 1 + Math.sin(townEvent.t * 8 + i * 1.7) * 0.1;
+        n.group.scale.set(s, s, s);
+        n.group.rotation.y += dt * (2.4 + (i % 2) * 1.6) * (i % 2 ? 1 : -1);
+      }
+    }
+    function endDisco() {
+      townEvent.lights.forEach((l) => scene.remove(l));
+      npcs.forEach((n) => n.group.scale.set(1, 1, 1));
+    }
+
+    // -- A giant beach ball bounces down the High Street --
+    function makeBeachBallTexture() {
+      const c = document.createElement("canvas");
+      c.width = 192; c.height = 96;
+      const ctx = c.getContext("2d");
+      const stripes = ["#ff4d4d", "#ffd23f", "#3fa9ff", "#3fff8f", "#ff4d4d", "#ffd23f", "#3fa9ff", "#3fff8f"];
+      const w = c.width / stripes.length;
+      stripes.forEach((hex, i) => { ctx.fillStyle = hex; ctx.fillRect(i * w, 0, w + 1, c.height); });
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, c.width, c.height * 0.1);
+      ctx.fillRect(0, c.height * 0.9, c.width, c.height * 0.1);
+      return new THREE.CanvasTexture(c);
+    }
+    const beachBall = new THREE.Mesh(new THREE.SphereGeometry(2.0, 20, 14), new THREE.MeshStandardMaterial({ map: makeBeachBallTexture(), roughness: 0.4 }));
+    beachBall.visible = false;
+    beachBall.castShadow = true;
+    scene.add(beachBall);
+    function startBeachBall() {
+      const goingRight = Math.random() < 0.5;
+      townEvent = {
+        kind: "beachball", t: 0, duration: 20,
+        startX: goingRight ? BOUNDS.minX + 10 : BOUNDS.maxX - 10,
+        endX: goingRight ? BOUNDS.maxX - 10 : BOUNDS.minX + 10
+      };
+      beachBall.position.set(townEvent.startX, 2.0, 19);
+      beachBall.visible = true;
+      toast("🏖️ A giant beach ball is bouncing down the High Street!", 3200);
+    }
+    function updateBeachBall(dt) {
+      const prog = Math.min(1, townEvent.t / townEvent.duration);
+      beachBall.position.x = townEvent.startX + (townEvent.endX - townEvent.startX) * prog;
+      beachBall.position.y = 2.0 + Math.abs(Math.sin(townEvent.t * 3.4)) * 2.2;
+      beachBall.rotation.z -= dt * 3.2 * (townEvent.endX > townEvent.startX ? 1 : -1);
+    }
+    function endBeachBall() {
+      beachBall.visible = false;
+    }
+
+    function townEventsAllowed() {
+      return !quiz && !trade && !cabinetOpen && !arcadeOpen && !gig && !dance && !sleeping && !shopOpen && !talkingTo && !margotJailed();
+    }
+    function updateTownEvents(dt) {
+      if (townEvent) {
+        townEvent.t += dt;
+        if (townEvent.kind === "rain") updateSquishieRain(dt);
+        else if (townEvent.kind === "disco") updateDisco(dt);
+        else if (townEvent.kind === "beachball") updateBeachBall(dt);
+        if (townEvent.t >= townEvent.duration) {
+          if (townEvent.kind === "disco") endDisco();
+          else if (townEvent.kind === "beachball") endBeachBall();
+          townEventLastKind = townEvent.kind;
+          townEvent = null;
+          townEventTimer = 180 + Math.random() * 180; // next one in 3-6 minutes
+        }
+        return;
+      }
+      townEventTimer -= dt;
+      if (townEventTimer > 0) return;
+      if (!townEventsAllowed()) { townEventTimer = 8; return; } // try again shortly
+      const kinds = ["rain", "disco", "beachball"].filter((k) => k !== townEventLastKind);
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      if (kind === "rain") startSquishieRain();
+      else if (kind === "disco") startDisco();
+      else startBeachBall();
     }
 
     // ==================================================================
@@ -9564,6 +9974,8 @@
     ].forEach(([name, kind, hex, price, icon], i) => {
       CATALOG["jewel" + i] = { id: "jewel" + i, cat: "jewel", kind, name, hex, price, icon, gift: true };
     });
+    // A silly prize from the Spin Wheel - not for sale anywhere, only won
+    CATALOG.partyhat = { id: "partyhat", cat: "jewel", kind: "tiara", name: "Party Hat", hex: 0xff6fa8, price: 0, icon: "🎉", gift: true };
     const closet = Profile.closet;
     const worn = Profile.worn;
     function wearSlot(item) {
@@ -10101,6 +10513,10 @@
         else closeCabinet();
         return;
       }
+      if (arcadeOpen) {
+        closeArcade();
+        return;
+      }
       if (talkingTo && usingPad && !shopOpen) {
         if (chipList[chipSel]) useChip(chipList[chipSel]);
         return;
@@ -10117,6 +10533,8 @@
       else if (target.type === "cabinet") openCabinet(target.cab);
       else if (target.type === "scootoff") stopScooter();
       else if (target.type === "scooter") startScooter();
+      else if (target.type === "arcade") openArcade();
+      else if (target.type === "spinwheel") spinWheelInteract();
       else if (target.type === "parcel") openParcel();
       else if (target.type === "cuddles") askAutograph();
       else if (target.type === "courier") say("courier", courier.group, 4.6, "Delivery Man", COURIER_LINES[Math.floor(Math.random() * COURIER_LINES.length)], 3);
@@ -10151,7 +10569,7 @@
     }
 
     function promptFor(target) {
-      if (gig || dance || trade || cabinetOpen) return "";
+      if (gig || dance || trade || cabinetOpen || arcadeOpen) return "";
       if (!target) return "";
       if (talkingTo && !shopOpen && target.type !== "place") {
         return usingPad ? "D-Pad Left / Right to choose · X to say it · B to leave" : "";
@@ -10175,7 +10593,7 @@
         case "lesson": return schoolPrompt("lesson", key);
         case "jailbunk": case "jailfine": case "jailbail": return jailPrompt(target.type, key);
         case "scootoff": return "Press " + key + " to hop off your scooter";
-        case "parcel": case "scooter": case "cuddles": case "courier": return extrasPrompt(target.type, key);
+        case "parcel": case "scooter": case "cuddles": case "courier": case "arcade": case "spinwheel": return extrasPrompt(target.type, key);
         case "schooldoor": return schoolPrompt("schooldoor", key);
         case "gig": return !isConcertDay() ? "The stage is closed today"
           : storyGigPrompt(key) ? storyGigPrompt(key)
@@ -10197,8 +10615,12 @@
       updateStory(dt);
       updateJail(dt);
       updateExtras(dt);
+      updateTownEvents(dt);
+      updateObby(dt);
+      updateSpinWheel(dt);
       if (trade && talkingTo !== trade.npc) closeTrade();
       if (cabinetOpen && Math.hypot(player.position.x - cabCur.x, player.position.z - cabCur.z) > 8) closeCabinet();
+      if (arcadeOpen && Math.hypot(player.position.x - ARCADE_MACHINE.x, player.position.z - ARCADE_MACHINE.z) > 8) closeArcade();
       updateWildlife(dt);
       updateSpooky(dt);
       if (gig) updateGig(dt);
@@ -10407,7 +10829,7 @@
       // Start: menu
       if (pressed(9)) setPaused(true);
       // Extras with no Roblox equivalent
-      if (pressed(12) && !quiz && !trade && !cabinetOpen) {
+      if (pressed(12) && !quiz && !trade && !cabinetOpen && !arcadeOpen) {
         if (shopOpen) shopMove(-1);
         else timeBtn.click();
       }

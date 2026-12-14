@@ -114,14 +114,19 @@ spot it. Houses and shops have all been reshuffled to new spots as part of
 this (so if you had directions memorised, they've changed again), and the
 two speed-limit signs have been scattered to new, less predictable spots
 along High Street — a 40mph zone and a 50mph zone, each well away from the
-shops this time. Both signs stay on High Street rather than Bramble Row on
-purpose: the speed camera logic only checks how far along the road you are,
-not which street you're on, so a sign on a second street could otherwise
-falsely trigger as cars pass the same point on the first. Walking, NPC
-routines (including Freya, Megan and Eve's garden/inside routines, which
-needed their own fix to point at Bramble Row instead of High Street), the
-speed trap, shops, school and jail were all re-tested against the new
-layout and work the same as before, just in new spots.
+shops this time. Walking, NPC routines (including Freya, Megan and Eve's
+garden/inside routines, which needed their own fix to point at Bramble Row
+instead of High Street), the speed trap, shops, school and jail were all
+re-tested against the new layout and work the same as before, just in new
+spots.
+
+The speed camera's physical sign and the actual trigger point used to sit
+about 30 units apart, so getting "caught" could feel like it happened
+nowhere near the sign. The sign and camera now share the exact same spot on
+the road, and the camera also checks that you're actually on the High
+Street (not just at the same distance-along-the-road on Bramble Row), so a
+car crossing the same point on the other street can no longer set it off by
+mistake.
 
 The car is a bit quicker now too, and the speed trap has been split into
 two separate, easier zones spread along the road instead of one strict
@@ -137,6 +142,53 @@ limit, with a telling-off toast and a warning line from Fat Daddy each
 time. Only the 5th strike actually locks you up — and once you've served
 your time (or paid the fine), the strikes reset back to zero. Rude words
 are unrelated and still send you straight to the cell as before.
+
+## The Arcade
+
+There's a new neon Arcade building right next to the shopping district,
+with a Penny Falls coin-pusher machine inside. Press E near the machine to
+play — it opens right there, no loading screen.
+
+- The 50p drops and any coin/note/squishie wins you make inside the
+  machine use your **real** coins: a drop really costs you 50 coins, and a
+  win really pays out to your actual balance. Squishies you win land
+  straight in your Bag, same as any other squishie.
+- If you don't have 50 coins, the drop button just flashes and tells you
+  so, rather than letting you go into the red.
+- There's no separate "collection box" screen for squishies — your
+  existing **Bag** button already shows everything you've collected,
+  arcade squishies included.
+
+## Random town events
+
+Every few minutes (while you're free to notice — not mid-conversation, not
+in a shop, not driving somewhere that would be rude to interrupt), one of
+three harmless things happens around the neighbourhood:
+
+- **Squishie Rain** — coins fall from the sky; run underneath to collect
+  them.
+- **Disco** — the town square lights up and every nearby NPC starts
+  dancing on the spot.
+- **Beach Ball** — a giant striped beach ball bounces its way down the
+  High Street.
+
+They're purely for fun (aside from the free coins in Squishie Rain) and
+never repeat back-to-back.
+
+## The Obby
+
+A little jump course ("Obby") now sits just behind the Arcade: six
+colourful platforms zig-zagging upward, each one needing a real jump (not
+just a walk-on) to reach. The first time you make it to the top you win a
+Trophy squishie; after that, every return trip pays out a small coin
+bonus instead.
+
+## Daily Spin Wheel
+
+A big, bright prize wheel stands just outside the house. Press E once a
+day for a free spin — it lands on free coins, a funny party hat for the
+wardrobe, or a mystery squishie. It resets the next in-game day, and tells
+you to come back tomorrow if you've already had today's spin.
 
 ## Adding a second world (e.g. for your son)
 
