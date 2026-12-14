@@ -2878,6 +2878,48 @@
       }
       addBox(3.2, 0.12, 5, X, 0.06, zf(-2.5), pavementMat, { castShadow: false });
       addBox(1.4, 0.14, 1.4, X, 5.55, zc, lampBulbMat, { castShadow: false });
+      // Street dressing for every named house: a low picket fence either side
+      // of the front walkway, a flowerbed in one corner, a bench in the
+      // other. Driven entirely by this building's own W/doorW/zf, so it
+      // applies to any house automatically with no per-house coordinates.
+      if (/house/i.test(o.name || "")) {
+        const fenceZ = -1.0;
+        const gapHalf = 1.8; // a little wider than the 3.2-wide front walkway
+        const fenceSeg = (fx1, fx2) => {
+          const len = fx2 - fx1;
+          if (len <= 0.4) return;
+          const mx = (fx1 + fx2) / 2;
+          const fz = zf(fenceZ);
+          addBox(len, 0.1, 0.08, mx, 0.55, fz, houseFenceMat, { castShadow: false });
+          addBox(len, 0.1, 0.08, mx, 0.8, fz, houseFenceMat, { castShadow: false });
+          const posts = Math.max(1, Math.round(len / 1.1));
+          for (let i = 0; i <= posts; i++) {
+            addBox(0.1, 0.85, 0.1, fx1 + (len * i) / posts, 0.42, fz, houseFenceMat, { castShadow: false });
+          }
+          colliders.push({ minX: fx1 - 0.1, maxX: fx2 + 0.1, minY: 0, maxY: 0.9, minZ: fz - 0.3, maxZ: fz + 0.3, active: true });
+        };
+        fenceSeg(X - W / 2 + 0.2, X - gapHalf);
+        fenceSeg(X + gapHalf, X + W / 2 - 0.2);
+
+        // Flowerbed in one front corner
+        const bedX = X - W / 2 + 1.2;
+        const bedZ = zf(fenceZ + 0.6);
+        addBox(1.4, 0.3, 0.9, bedX, 0.15, bedZ, houseBedMat, { castShadow: false });
+        for (let i = 0; i < 5; i++) {
+          const bloom = new THREE.Mesh(bloomGeo, flowerMats[i % flowerMats.length]);
+          bloom.position.set(bedX - 0.5 + i * 0.26, 0.42, bedZ + (i % 2 === 0 ? -0.12 : 0.12));
+          bloom.castShadow = false;
+          scene.add(bloom);
+        }
+
+        // A small bench in the other front corner, facing the house
+        const benchX = X + W / 2 - 1.3;
+        const benchZ = zf(fenceZ + 0.6);
+        const backZ = benchZ + (flip ? -0.21 : 0.21);
+        addBox(1.5, 0.08, 0.5, benchX, 0.48, benchZ, houseBenchMat, { castShadow: false });
+        addBox(1.5, 0.45, 0.08, benchX, 0.7, backZ, houseBenchMat, { castShadow: false });
+        [-0.6, 0.6].forEach((lx) => addBox(0.08, 0.46, 0.45, benchX + lx, 0.24, benchZ, houseBenchMat, { castShadow: false }));
+      }
       const area = {
         name: o.name, cx: X, cz: zc,
         minX: X - W / 2 - 0.2, maxX: X + W / 2 + 0.2,
@@ -2892,6 +2934,16 @@
       };
     }
     const M = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r === undefined ? 0.7 : r });
+
+    // Shared props for every house's front-garden dressing (built once and
+    // reused by makeBuilding, rather than a fresh material/geometry per house).
+    const houseFenceMat = M(0xffffff, 0.6);
+    const houseBedMat = M(0x6b4a33, 0.9);
+    const houseBenchMat = M(0x8a5a33, 0.75);
+    houseBenchMat.map = makePlankTexture();
+    houseBenchMat.map.repeat.set(2, 1);
+    const bloomGeo = new THREE.SphereGeometry(0.14, 6, 5);
+    const flowerMats = [0xff6fae, 0xffd21f, 0xff8a5c, 0xffffff].map((c) => M(c, 0.5));
 
     function furnishHouse(B, accentHex) {
       const acc = M(accentHex);
@@ -8895,6 +8947,44 @@
       W: 12, D: 12, name: "Police Station", wall: M(0xdfe8f5), trim: M(0x1f3c88, 0.6), floor: ["#cfd8e6", "#eef2f8"],
       awning: ["#1f3c88", "#ffffff"], sign: "POLICE", signW: 6, signSize: 80, signBg: "#1f3c88", signFg: "#ffffff"
     });
+    // ---- Extra streetlamps scattered along all three streets ----
+    // Reuses the existing lampMetalMat/lampBulbMat, so every new fixture
+    // inherits the day/night warm-glow behaviour for free, with no new
+    // wiring. Runs after every makeBuilding() call (station is the last),
+    // so buildings[] is complete and any spot landing inside a building's
+    // footprint is simply skipped.
+    (function () {
+      function addStreetLamp(x, z, axis, dir) {
+        for (const b of buildings) {
+          if (x > b.minX - 1 && x < b.maxX + 1 && z > b.minZ - 1 && z < b.maxZ + 1) return;
+        }
+        addBox(0.5, 0.3, 0.5, x, 0.28, z, lampMetalMat, { solid: true });
+        addBox(0.2, 6.4, 0.2, x, 3.4, z, lampMetalMat, { solid: true });
+        const ox = axis === "x" ? dir * 1.0 : 0, oz = axis === "z" ? dir * 1.0 : 0;
+        const armW = axis === "x" ? 1.8 : 0.18, armD = axis === "x" ? 0.18 : 1.8;
+        addBox(armW, 0.18, armD, x + ox, 6.5, z + oz, lampMetalMat, { castShadow: false });
+        const bw = axis === "x" ? 0.8 : 0.5, bd = axis === "x" ? 0.5 : 0.8;
+        addBox(bw, 0.2, bd, x + (axis === "x" ? dir * 1.85 : 0), 6.3, z + (axis === "z" ? dir * 1.85 : 0), lampBulbMat, { castShadow: false });
+      }
+      // Main road (z=19): house-side pavement at z=12.9 (arm leans toward
+      // the road, +z), opposite pavement at z=25.1 (arm leans -z).
+      [-70, -35, 50, 130, 180, 230, 280, 330].forEach((x) => {
+        addStreetLamp(x, 12.9, "z", 1);
+        addStreetLamp(x, 25.1, "z", -1);
+      });
+      // Bramble Row (z=82): north pavement at z=75.9 (arm leans +z toward
+      // the road), south pavement at z=88.1 (arm leans -z).
+      [-80, -20, 40, 100, 140].forEach((x) => {
+        addStreetLamp(x, 75.9, "z", 1);
+        addStreetLamp(x, 88.1, "z", -1);
+      });
+      // Acorn Walk (x=85), a north-south street: arm bends along x instead.
+      [35, 65].forEach((z) => {
+        addStreetLamp(79.9, z, "x", 1);
+        addStreetLamp(90.1, z, "x", -1);
+      });
+    })();
+
     const JAIL = {
       fine: 30, bail: 25,
       cell: { minX: JAIL_X + 2.5, maxX: JAIL_X + 5.7, minZ: station.zf(11.7), maxZ: station.zf(0.5) },
