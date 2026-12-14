@@ -220,6 +220,36 @@
       pointer-events: none;
       text-shadow: 0 1px 2px rgba(0,0,0,0.8);
     }
+    #planeHud {
+      position: fixed;
+      bottom: 24px;
+      right: 20px;
+      background: rgba(24, 24, 30, 0.8);
+      color: #cfe9ff;
+      border: 1px solid rgba(143, 211, 255, 0.5);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      display: none;
+      z-index: 10;
+      text-align: center;
+    }
+    #altVal { font-size: 22px; color: #ffffff; }
+    #autolandBtn {
+      pointer-events: auto;
+      margin-top: 6px;
+      display: block;
+      width: 100%;
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 8px;
+      border: none;
+      background: #4fd2ff;
+      color: #0b1014;
+      font-weight: 700;
+      cursor: pointer;
+    }
     .wstar {
       font-size: 15px;
       color: rgba(255, 255, 255, 0.22);
@@ -826,6 +856,10 @@
   </div>
   <div id="satnavLabel">Home</div>
   <div id="satnav"><div id="satnavArrow"></div></div>
+  <div id="planeHud">
+    Altitude<br /><span id="altVal">0</span>m
+    <button id="autolandBtn">Autoland</button>
+  </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>

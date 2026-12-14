@@ -1396,6 +1396,8 @@
       }
       if (e.code === "KeyF" && !e.repeat) petDog();
       if (e.code === "Space" && !e.repeat && driving) exitCar();
+      if (e.code === "Space" && !e.repeat && flying) exitPlane();
+      if (e.code === "KeyL" && !e.repeat && flying) startAutoland();
       if (e.code === "KeyI") camDist = Math.max(0.4, camDist - 1.5);
       if (e.code === "KeyO") camDist = Math.min(22, camDist + 1.5);
     });
@@ -2767,17 +2769,21 @@
       arcade.box(1.8, 2.6, 1.3, lx, 1.3, arcade.D - 1.4, M(0x16102a), { solid: true });
       arcade.box(1.2, 1.1, 0.1, lx, 1.9, arcade.D - 0.76, glowMat, { castShadow: false });
     });
-    // The star attraction: a real coin-pusher machine Margot can actually play
-    const ARCADE_MACHINE = { x: ARCADE_X, z: arcade.zf(11) };
+    // The star attraction: a real coin-pusher machine Margot can actually play.
+    // Pushed back against the rear wall (alongside the decorative cabinets)
+    // rather than sitting in the middle of the floor, to leave the room open
+    // for more machines later.
+    const ARCADE_MACHINE_Z = arcade.D - 1.4;
+    const ARCADE_MACHINE = { x: ARCADE_X, z: arcade.zf(ARCADE_MACHINE_Z) };
     ARCADE_MACHINE.frontX = ARCADE_MACHINE.x;
-    ARCADE_MACHINE.frontZ = arcade.zf(8.4);
-    arcade.box(2.6, 0.5, 2.0, 0, 0.25, 11, M(0x16102a), { solid: true });                 // plinth
-    arcade.box(2.3, 3.3, 1.7, 0, 2.15, 11, M(0x2a2048), { solid: true });                  // cabinet body
-    arcade.box(1.9, 1.5, 0.1, 0, 2.7, 10.12, M(0x0a0714, 0.4), { castShadow: false });     // dark glass front
-    arcade.box(1.6, 0.9, 0.14, 0, 2.55, 10.08, M(0xc9d8ff, 0.3), { castShadow: false }).material.emissive = new THREE.Color(0x8fd3ff);
-    arcade.box(2.4, 0.5, 1.8, 0, 3.95, 11, arcadeNeonPink, { castShadow: false });         // glowing marquee
-    const machineSign = makeSignBoard(["PENNY", "FALLS"], 2.4, 1.1, "#120a24", "#ffd21f", 48, ARCADE_MACHINE.x, 4.0, arcade.zf(10.1), false);
-    colliders.push({ minX: ARCADE_MACHINE.x - 1.3, maxX: ARCADE_MACHINE.x + 1.3, minY: 0, maxY: 4.4, minZ: Math.min(arcade.zf(10), arcade.zf(12)), maxZ: Math.max(arcade.zf(10), arcade.zf(12)), active: true });
+    ARCADE_MACHINE.frontZ = arcade.zf(ARCADE_MACHINE_Z - 2.6);
+    arcade.box(2.6, 0.5, 2.0, 0, 0.25, ARCADE_MACHINE_Z, M(0x16102a), { solid: true });                 // plinth
+    arcade.box(2.3, 3.3, 1.7, 0, 2.15, ARCADE_MACHINE_Z, M(0x2a2048), { solid: true });                  // cabinet body
+    arcade.box(1.9, 1.5, 0.1, 0, 2.7, ARCADE_MACHINE_Z - 0.88, M(0x0a0714, 0.4), { castShadow: false });     // dark glass front
+    arcade.box(1.6, 0.9, 0.14, 0, 2.55, ARCADE_MACHINE_Z - 0.92, M(0xc9d8ff, 0.3), { castShadow: false }).material.emissive = new THREE.Color(0x8fd3ff);
+    arcade.box(2.4, 0.5, 1.8, 0, 3.95, ARCADE_MACHINE_Z, arcadeNeonPink, { castShadow: false });         // glowing marquee
+    const machineSign = makeSignBoard(["PENNY", "FALLS"], 2.4, 1.1, "#120a24", "#ffd21f", 48, ARCADE_MACHINE.x, 4.0, arcade.zf(ARCADE_MACHINE_Z - 0.9), false);
+    colliders.push({ minX: ARCADE_MACHINE.x - 1.3, maxX: ARCADE_MACHINE.x + 1.3, minY: 0, maxY: 4.4, minZ: Math.min(arcade.zf(ARCADE_MACHINE_Z - 1), arcade.zf(ARCADE_MACHINE_Z + 1)), maxZ: Math.max(arcade.zf(ARCADE_MACHINE_Z - 1), arcade.zf(ARCADE_MACHINE_Z + 1)), active: true });
 
     // Simple shiny coin prop, shared by the Obby's prize pile and Squishie Rain
     const rainCoinGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.1, 14);
@@ -2842,6 +2848,190 @@
           coins += 30;
           renderHotbar();
           toast("🏆 Back at the top again! +30 coins", 2400);
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // The little Airstrip, out past Dotty's end of the neighbourhood, and
+    // Margot's toy plane: press E to fly, WASD to steer and climb/descend,
+    // Space to land wherever you are, or Autoland to fly home and touch
+    // down on the strip by itself.
+    // ------------------------------------------------------------------
+    const AIRSTRIP = { x1: -100, x2: -45, z: -45, heading: Math.PI / 2 };
+    const runwayMat = M(0x4a4a52, 0.9);
+    const runwayStripeMat = M(0xf7d060, 0.4);
+    addBox(AIRSTRIP.x2 - AIRSTRIP.x1 + 6, 0.05, 11, (AIRSTRIP.x1 + AIRSTRIP.x2) / 2, 0.03, AIRSTRIP.z, runwayMat, { castShadow: false });
+    for (let sx = AIRSTRIP.x1 + 4; sx < AIRSTRIP.x2 - 2; sx += 7) {
+      addBox(3, 0.06, 0.5, sx, 0.06, AIRSTRIP.z, runwayStripeMat, { castShadow: false });
+    }
+    addBox(3, 4, 3, AIRSTRIP.x1 - 6, 2, AIRSTRIP.z - 8, M(0xffffff, 0.6), { castShadow: true });
+    addBox(3.6, 0.5, 3.6, AIRSTRIP.x1 - 6, 4.25, AIRSTRIP.z - 8, M(0xff4f9a, 0.4), { castShadow: true });
+    makeSignBoard(["Airstrip"], 3.2, 0.8, "#4fd2ff", "#0b1014", 56, (AIRSTRIP.x1 + AIRSTRIP.x2) / 2, 3.2, AIRSTRIP.z - 6.5, false);
+
+    const plane = new THREE.Group();
+    const PLANE_SCALE = 1.3;
+    plane.scale.setScalar(PLANE_SCALE);
+    scene.add(plane);
+    const planeBody = M(0xffd23f, 0.4);
+    const planeTrim = M(0xff4f9a, 0.4);
+    const planeGlass = M(0xcfe9ff, 0.2);
+    const planeTyre = M(0x1a1a1d, 0.9);
+    const planeProp = M(0x3a3a40, 0.4);
+    function ppart(w, h, d, mat, x, y, z) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      plane.add(m);
+      return m;
+    }
+    ppart(1.1, 1.1, 3.2, planeBody, 0, 1.0, 0);
+    ppart(0.9, 0.7, 0.9, planeGlass, 0, 1.6, 0.6).castShadow = false;
+    ppart(5.2, 0.18, 0.9, planeTrim, 0, 1.3, 0.1);
+    ppart(1.6, 0.9, 0.12, planeTrim, 0, 1.6, -1.55);
+    ppart(2.0, 0.12, 0.6, planeTrim, 0, 1.15, -1.5);
+    const planeProps = new THREE.Group();
+    planeProps.position.set(0, 1.0, 1.65);
+    plane.add(planeProps);
+    [0, Math.PI / 2].forEach((r) => {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 0.04), planeProp);
+      blade.rotation.z = r;
+      planeProps.add(blade);
+    });
+    [-1.2, 1.2].forEach((wx) => {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 14), planeTyre);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(wx, 0.22, 0.2);
+      plane.add(wheel);
+    });
+
+    let flying = false;
+    let planeSpeed = 0;
+    let planeHeading = AIRSTRIP.heading;
+    let planeAlt = 0;
+    let planeBank = 0;
+    let autolanding = false;
+    let hasClimbed = false; // so taking off doesn't instantly "land" again before it's left the strip
+    function resetPlane() {
+      plane.position.set(AIRSTRIP.x1 + 8, 0, AIRSTRIP.z);
+      planeHeading = AIRSTRIP.heading;
+      planeSpeed = 0;
+      planeAlt = 0;
+      autolanding = false;
+      hasClimbed = false;
+    }
+    resetPlane();
+
+    const planeHudEl = document.getElementById("planeHud");
+    const altValEl = document.getElementById("altVal");
+    function startAutoland() {
+      if (!flying) return;
+      autolanding = true;
+      toast("Autoland engaged - sit back!", 2000);
+    }
+    document.getElementById("autolandBtn").addEventListener("click", startAutoland);
+
+    function nearPlane() {
+      return !flying && Math.hypot(player.position.x - plane.position.x, player.position.z - plane.position.z) < 7;
+    }
+
+    function enterPlane() {
+      flying = true;
+      autolanding = false;
+      hasClimbed = false;
+      releaseControls();
+      if (camDist < 9 && camDist >= 1.1) camDist = 14;
+    }
+
+    function exitPlane() {
+      if (!flying) return;
+      flying = false;
+      autolanding = false;
+      planeAlt = 0;
+      plane.position.y = 0;
+      const out = { x: plane.position.x - Math.sin(planeHeading) * 3, z: plane.position.z - Math.cos(planeHeading) * 3 };
+      player.position.set(out.x, 0, out.z);
+      velocity.set(0, 0, 0);
+    }
+
+    const PLANE_ALT_MAX = 45;
+    function updatePlane(dt) {
+      if (!flying) {
+        planeHudEl.style.display = "none";
+        return;
+      }
+      planeHudEl.style.display = "block";
+      altValEl.textContent = Math.round(planeAlt * 3.3); // a friendlier "feet-ish" number for a kid, not literal metres
+
+      if (autolanding) {
+        const dx = (AIRSTRIP.x1 + 8) - plane.position.x;
+        const dz = AIRSTRIP.z - plane.position.z;
+        const distToStrip = Math.hypot(dx, dz);
+        const targetHeading = Math.atan2(dx, dz);
+        let diff = targetHeading - planeHeading;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        // Turn quickly toward the strip - this is autopilot, not a realistic
+        // bank-and-turn, so it can correct fast enough not to circle the target.
+        planeHeading += diff * Math.min(1, dt * 5);
+        const cruiseSpeed = distToStrip > 18 ? 18 : 8; // slow right down on the final approach
+        planeSpeed += (cruiseSpeed - planeSpeed) * Math.min(1, dt * 2);
+        const wantAlt = distToStrip > 12 ? Math.min(PLANE_ALT_MAX, Math.max(planeAlt, 8)) : 0;
+        planeAlt += (wantAlt - planeAlt) * Math.min(1, dt * 1.4);
+        if (distToStrip < 5 && planeAlt < 1.5) {
+          flying = false;
+          autolanding = false;
+          planeAlt = 0;
+          planeSpeed = 0;
+          plane.position.set(AIRSTRIP.x1 + 8, 0, AIRSTRIP.z);
+          planeHeading = AIRSTRIP.heading;
+          player.position.set(AIRSTRIP.x1 + 5, 0, AIRSTRIP.z - 3);
+          velocity.set(0, 0, 0);
+          toast("Nice and smooth landing - welcome back!", 2600);
+          return;
+        }
+      } else {
+        let turn = 0, climb = 0;
+        if (keys["KeyA"] || keys["ArrowLeft"] || pad.moveX < -0.2) turn -= 1;
+        if (keys["KeyD"] || keys["ArrowRight"] || pad.moveX > 0.2) turn += 1;
+        if (keys["KeyW"] || keys["ArrowUp"] || pad.moveY < -0.2) climb += 1;
+        if (keys["KeyS"] || keys["ArrowDown"] || pad.moveY > 0.2) climb -= 1;
+        planeBank += (turn - planeBank) * Math.min(1, dt * 4);
+        planeHeading -= planeBank * 1.3 * dt;
+        planeAlt = Math.max(0, Math.min(PLANE_ALT_MAX, planeAlt + climb * 9 * dt));
+        planeSpeed = running ? 34 : 22;
+        if (planeAlt > 3) hasClimbed = true;
+      }
+
+      const fx = Math.sin(planeHeading), fz = Math.cos(planeHeading);
+      plane.position.x += fx * planeSpeed * dt;
+      plane.position.z += fz * planeSpeed * dt;
+      plane.position.x = Math.max(BOUNDS.minX + 4, Math.min(BOUNDS.maxX - 4, plane.position.x));
+      plane.position.z = Math.max(BOUNDS.minZ + 4, Math.min(BOUNDS.maxZ - 4, plane.position.z));
+      plane.position.y = planeAlt;
+      plane.rotation.y = planeHeading;
+      plane.rotation.z = -planeBank * 0.5;
+      planeProps.rotation.z += dt * (10 + planeSpeed);
+
+      player.position.set(plane.position.x, planeAlt + 0.9, plane.position.z);
+      player.rotation.y = planeHeading;
+      velocity.set(0, 0, 0);
+      onGround = true;
+
+      // Flying in low, slow and lined up with the strip lands it automatically too,
+      // so Autoland is a convenience, not the only way down. Gated on having
+      // actually climbed first, so taking off from the strip doesn't instantly
+      // "land" again before you've left the ground.
+      if (!autolanding && hasClimbed && planeAlt < 1.3) {
+        const onStrip = plane.position.x > AIRSTRIP.x1 - 6 && plane.position.x < AIRSTRIP.x2 + 6 && Math.abs(plane.position.z - AIRSTRIP.z) < 8;
+        if (onStrip && planeSpeed < 24) {
+          flying = false;
+          planeAlt = 0;
+          planeSpeed = 0;
+          plane.position.y = 0;
+          player.position.set(plane.position.x, 0, plane.position.z - 2);
+          velocity.set(0, 0, 0);
+          toast("Touchdown!", 2000);
         }
       }
     }
@@ -9648,10 +9838,12 @@
       if (delivery) consider({ type: "courier" }, d2(courier.group.position.x, courier.group.position.z), 3.2);
       consider({ type: "arcade" }, d2(ARCADE_MACHINE.frontX, ARCADE_MACHINE.frontZ), 3.6);
       consider({ type: "spinwheel" }, d2(SPIN_SPOT.x, SPIN_SPOT.z), 3.2);
+      if (nearPlane()) consider({ type: "plane" }, d2(plane.position.x, plane.position.z), 7);
     }
     function extrasPrompt(type, key) {
       if (type === "arcade") return "Press " + key + " to play Penny Falls (50p a go)";
       if (type === "spinwheel") return social.spinDay === dayCount ? "Come back tomorrow for another free spin!" : "Press " + key + " to spin the Daily Prize Wheel";
+      if (type === "plane") return "Press " + key + " to fly the plane";
       if (type === "parcel") return "Press " + key + " to open your parcel";
       if (type === "scooter") return "Press " + key + " to ride your pink e-scooter";
       if (type === "cuddles") return "Press " + key + " to ask Sir Cuddles for his autograph";
@@ -10518,6 +10710,7 @@
       if (placing) return { type: "place" };
       if (gig || dance || wardrobeOpen || sleeping) return null;
       if (driving) return { type: "exit" };
+      if (flying) return { type: "exitplane" };
       if (sitting) return { type: "stand" };
       const P = player.position;
       const d2 = (x, z) => Math.hypot(P.x - x, P.z - z);
@@ -10579,6 +10772,8 @@
       if (target.type === "shop-pick") shopAction(shopSel);
       else if (target.type === "place") confirmPlacing();
       else if (target.type === "exit") exitCar();
+      else if (target.type === "exitplane") exitPlane();
+      else if (target.type === "plane") enterPlane();
       else if (target.type === "stand") standUp();
       else if (target.type === "door") toggleDoor();
       else if (target.type === "car") enterCar();
@@ -10632,6 +10827,8 @@
         case "shop-pick": return "";
         case "place": return "Press " + key + " to put it here · R to turn · Esc to cancel";
         case "exit": return usingPad ? "Press A to Hop Out" : "Press Space to Hop Out";
+        case "exitplane": return usingPad ? "Press A to Land" : "Press Space to Land · L for Autoland";
+        case "plane": return "Press " + key + " to Fly the Plane";
         case "stand": return usingPad ? "Press A to Stand Up" : "Press Space to Stand Up";
         case "door": return usingPad ? "Press X to " + (doorOpen ? "Close" : "Open") : "Press E or Click Door to " + (doorOpen ? "Close" : "Open");
         case "car": return "Press " + key + " to Drive";
@@ -10926,7 +11123,7 @@
       doorPivot.rotation.y = doorAngle;
 
       // Movement Input (shared/player-movement.js: same logic in every world)
-      const moveLocked = driving || sitting || sleeping || wardrobeOpen || gig || dance;
+      const moveLocked = driving || flying || sitting || sleeping || wardrobeOpen || gig || dance;
       const mv = SharedMovement.step(
         { keys, padMoveX: pad.moveX, padMoveY: pad.moveY },
         camYaw,
@@ -10947,7 +11144,7 @@
       }
 
       // Gravity and Jump
-      if ((keys["Space"] || pad.jump) && onGround && !driving && !sitting && !sleeping && !wardrobeOpen && !gig && !dance) {
+      if ((keys["Space"] || pad.jump) && onGround && !driving && !flying && !sitting && !sleeping && !wardrobeOpen && !gig && !dance) {
         velocity.y = 11.5;
         onGround = false;
       }
@@ -10968,6 +11165,7 @@
       player.position.z = Math.max(BOUNDS.minZ + 1, Math.min(BOUNDS.maxZ - 1, player.position.z));
 
       updateCar(dt);
+      updatePlane(dt);
       updateDog(dt);
       updateWorld(dt);
       updateNetworking(dt, isMoving);
