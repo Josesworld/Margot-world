@@ -72,6 +72,19 @@ There's now a small toggle button next to the microphone button:
   remembered per message, so you can send one public "hello" and go back to
   private chat for talking to the neighbours.
 
+## The town layout
+
+Margot's neighbourhood is now roughly 4x the size it was, laid out as a
+squared-off rectangle: a perimeter fence with four straight sides and right
+angles at the corners, one long road running through the middle with houses
+and shops along both sides. Houses and shops have been reshuffled to new
+spots along that road (e.g. Olivia, Dotty and Poppy's houses, the shops,
+the school, the police station and the concert hall are all at different
+positions than before) — so if you had directions memorised, they've
+changed. Walking, NPC routines, the speed trap, shops, school and jail were
+all re-tested against the new positions and work the same as before, just
+in new spots.
+
 ## Adding a second world (e.g. for your son)
 
 1. Copy `worlds/margot/` to `worlds/<newname>/`.

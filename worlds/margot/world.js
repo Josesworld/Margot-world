@@ -130,8 +130,8 @@
     const grassTex = makeStudTexture("#5ea84f", "#68b558");
     grassTex.repeat.set(200, 90);
     const groundMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.9 });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(540, 240), groundMat);
-    ground.position.x = 70;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 320), groundMat);
+    ground.position.x = 200;
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
@@ -143,16 +143,16 @@
     const dashMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.6 });
 
     // Road runs east to west at z = 19
-    addBox(540, 0.08, 10, 70, 0.04, 19, asphaltMat, { castShadow: false });
+    addBox(900, 0.08, 10, 200, 0.04, 19, asphaltMat, { castShadow: false });
     // Centre dashed lines
-    for (let x = -194; x <= 334; x += 8) {
+    for (let x = -244; x <= 656; x += 8) {
       addBox(4, 0.09, 0.25, x, 0.045, 19, dashMat, { castShadow: false });
     }
     // Pavement on house side (z = 12.5) and opposite side (z = 25.5)
-    addBox(540, 0.16, 3, 70, 0.08, 12.5, pavementMat, { castShadow: false });
-    addBox(540, 0.16, 3, 70, 0.08, 25.5, pavementMat, { castShadow: false });
-    addBox(540, 0.2, 0.25, 70, 0.1, 14.0, kerbMat, { castShadow: false });
-    addBox(540, 0.2, 0.25, 70, 0.1, 24.0, kerbMat, { castShadow: false });
+    addBox(900, 0.16, 3, 200, 0.08, 12.5, pavementMat, { castShadow: false });
+    addBox(900, 0.16, 3, 200, 0.08, 25.5, pavementMat, { castShadow: false });
+    addBox(900, 0.2, 0.25, 200, 0.1, 14.0, kerbMat, { castShadow: false });
+    addBox(900, 0.2, 0.25, 200, 0.1, 24.0, kerbMat, { castShadow: false });
 
     // Front walkway from pavement to house porch
     addBox(3.2, 0.12, 5.2, 0, 0.06, 8.6, pavementMat, { castShadow: false });
@@ -2047,7 +2047,7 @@
     // ------------------------------------------------------------------
     // Neighbourhood: Stella's house, Coco's Café, trees, signs
     // ------------------------------------------------------------------
-    const CAFE_X = 150;
+    const CAFE_X = 190;
 
     function makeTextTexture(lines, w, h, bg, fg, size) {
       const c = document.createElement("canvas");
@@ -2245,7 +2245,7 @@
     const stella = makeNPC("stella", "Stella", {
       top: 0xd9c4f7, skirt: 0x8e5bd6, lips: "#a8475f", tiara: 0xe8ebf0,
       hair: 0x17100e, hairDeep: 0x0b0707, hairFront: 0x2b1c18, hairFront2: 0x1f1512
-    }, 3.2, 0, 28.6, Math.PI, "#d9c4f7");
+    }, -66.8, 0, 28.6, Math.PI, "#d9c4f7");
     const coco = makeNPC("coco", "Coco", {
       skin: "#8a5a3c", top: 0x7fd6b5, skirt: 0xfff3e0, lips: "#9c4a55",
       hair: 0x141216, hairDeep: 0x0a090c, hairFront: 0xd6408f, hairFront2: 0xd6408f,
@@ -2381,7 +2381,7 @@
     }
 
     // ---- Squish Squish, the squishie shop ----
-    const SQ_X = 90;
+    const SQ_X = 140;
     (function () {
       const X = SQ_X;
       const shelfMat = new THREE.MeshStandardMaterial({ color: 0xfff3fa, roughness: 0.6 });
@@ -2441,7 +2441,7 @@
     const olivia = makeNPC("olivia", "Olivia", {
       skin: "#f2d2bf", top: 0xff9a3c, skirt: 0xfff3e0, lips: "#d27a82",
       hair: 0x16110f, hairDeep: 0x0a0707, hairFront: 0x241a17, hairFront2: 0x1c1412
-    }, 42.6, 0, 9.3, 0, "#ffb066");
+    }, -37.4, 0, 9.3, 0, "#ffb066");
     const dyer = makeNPC("dyer", "Dyer", {
       male: true, skin: "#a8734d", top: 0xffd166, trousers: 0x3b4a6b,
       hair: 0x141216, hairDeep: 0x0a090c, hairFront: 0x141216, hairFront2: 0x141216,
@@ -2451,7 +2451,7 @@
     // ==================================================================
     // The gated town: enterable houses, more shops, venues, wildlife
     // ==================================================================
-    const BOUNDS = { minX: -52, maxX: 257, minZ: -28, maxZ: 60 };
+    const BOUNDS = { minX: -110, maxX: 510, minZ: -56, maxZ: 120 };
     const buildings = [
       { name: "Coco's Café", minX: CAFE_X - 10, maxX: CAFE_X + 10, minZ: -8, maxZ: 6, cx: CAFE_X, cz: -1 },
       { name: "Squish Squish", minX: SQ_X - 10, maxX: SQ_X + 10, minZ: -8, maxZ: 6, cx: SQ_X, cz: -1 },
@@ -2571,12 +2571,12 @@
       scene.add(cap);
     });
     const HOUSES = [
-      ["Olivia", 40, false, 0xffb066, 0xe2742b, ["#ffe6cc", "#ffffff"], 0xff9a3c, "#ff7a1a"],
-      ["Dotty", -36, false, 0xfff1dc, 0xe23b4e, ["#ffe0e0", "#ffffff"], 0xe23b4e, "#e23b4e"],
-      ["Poppy", 64, false, 0xb9e6b0, 0x2e9e6b, ["#e2f7dc", "#ffffff"], 0x2e9e6b, "#2e9e6b"],
-      ["Freya", 28, true, 0xa9d4ff, 0x2c3e70, ["#dcecff", "#ffffff"], 0x4f79b8, "#2c3e70"],
-      ["Megan", 52, true, 0xffe08a, 0xff4f9a, ["#fff3c7", "#ffe3f1"], 0xff4f9a, "#ff4f9a"],
-      ["Eve", 76, true, 0xbfeedd, 0x2aa6a6, ["#dff7ef", "#ffffff"], 0x2aa6a6, "#2aa6a6"]
+      ["Olivia", -40, false, 0xffb066, 0xe2742b, ["#ffe6cc", "#ffffff"], 0xff9a3c, "#ff7a1a"],
+      ["Dotty", -90, false, 0xfff1dc, 0xe23b4e, ["#ffe0e0", "#ffffff"], 0xe23b4e, "#e23b4e"],
+      ["Poppy", 60, false, 0xb9e6b0, 0x2e9e6b, ["#e2f7dc", "#ffffff"], 0x2e9e6b, "#2e9e6b"],
+      ["Freya", -24, true, 0xa9d4ff, 0x2c3e70, ["#dcecff", "#ffffff"], 0x4f79b8, "#2c3e70"],
+      ["Megan", 30, true, 0xffe08a, 0xff4f9a, ["#fff3c7", "#ffe3f1"], 0xff4f9a, "#ff4f9a"],
+      ["Eve", 90, true, 0xbfeedd, 0x2aa6a6, ["#dff7ef", "#ffffff"], 0x2aa6a6, "#2aa6a6"]
     ];
     HOUSES.forEach(([nm, hx, flip, wallC, roofC, floorC, accentC, signBg]) => {
       const B = makeBuilding(hx, flip, { W: 16, D: 12, name: nm + "'s House", wall: M(wallC), trim: trimWhite, floor: floorC, pitch: M(roofC, 0.65), sign: nm, signBg: signBg, signFg: "#ffffff" });
@@ -2594,25 +2594,25 @@
       SHOP_SPOTS.push({ kind, x: X, z: B.zf(B.D - 5.4), label });
       return B;
     }
-    makeShop("pandota", "Shop at Pandota", 120, false, {
+    makeShop("pandota", "Shop at Pandota", 240, false, {
       W: 18, name: "Pandota", wall: M(0xfdf6f0), trimHex: 0x1c1b20, floor: ["#f4ece4", "#ffffff"],
       awning: ["#1c1b20", "#f7d060"], sign: "PANDOTA", signBg: "#1c1b20", signFg: "#f7d060"
     }, 0x1c1b20, [[0xf7d060, 0.3, 0.3, 0.3], [0xe8ebf0, 0.3, 0.25, 0.3], [0xffb3d1, 0.35, 0.2, 0.35], [0xf7d060, 0.25, 0.4, 0.25]]);
-    makeShop("meal", "Shop at Sumpermarkey", 180, false, {
+    makeShop("meal", "Shop at Sumpermarkey", 290, false, {
       name: "Sumpermarkey", wall: M(0xeaf7e6), trimHex: 0x2e9e6b, floor: ["#e6f0e3", "#ffffff"],
       awning: ["#2e9e6b", "#ffffff"], sign: "Sumpermarkey", signBg: "#2e9e6b", signFg: "#ffffff"
     }, 0x2e9e6b, [[0xe23b4e, 0.5, 0.6, 0.5], [0xffd84d, 0.5, 0.5, 0.5], [0x4f79b8, 0.4, 0.7, 0.4], [0xff9a3c, 0.5, 0.4, 0.5], [0x9fe0c6, 0.45, 0.65, 0.45]]);
-    makeShop("primarny", "Shop at Primarny", 206, false, {
+    makeShop("primarny", "Shop at Primarny", 340, false, {
       name: "Primarny", wall: M(0xe9f6ff), trimHex: 0x2aa6a6, floor: ["#e3f1f7", "#ffffff"],
       awning: ["#2aa6a6", "#ffffff"], sign: "PRIMARNY", signBg: "#2aa6a6", signFg: "#ffffff"
     }, 0x2aa6a6, [[0xff4f9a, 0.7, 0.75, 0.12], [0xc9a8f0, 0.7, 0.75, 0.12], [0x8fd3ff, 0.7, 0.75, 0.12], [0xffd84d, 0.7, 0.75, 0.12], [0x1c1b20, 0.7, 0.75, 0.12], [0xf8f6f3, 0.7, 0.75, 0.12]]);
-    const hbShop = makeShop("home", "Shop at H&B", 232, false, {
+    const hbShop = makeShop("home", "Shop at H&B", 390, false, {
       name: "H&B", wall: M(0xfff6e0), trimHex: 0xff9a3c, floor: ["#f7ecd6", "#ffffff"],
       awning: ["#ff9a3c", "#ffffff"], sign: "H&B Home", signBg: "#ff9a3c", signFg: "#ffffff"
     }, 0xff9a3c, [[0xc98a4b, 0.6, 0.5, 0.5], [0x9fe0c6, 0.4, 0.7, 0.4], [0xffb3d1, 0.5, 0.4, 0.5], [0x4caf50, 0.45, 0.6, 0.45]]);
 
     // ---- Concert hall (open every day) ----
-    const HALL_X = 160;
+    const HALL_X = 300;
     const hall = makeBuilding(HALL_X, true, {
       W: 36, D: 22, doorW: 4, name: "Concert Hall", wall: M(0x3a2a5c), trim: M(0xf7d060, 0.4), floor: ["#2a2140", "#3a2f58"],
       sign: "CONCERT HALL", signW: 12, signBg: "#3a2a5c", signFg: "#f7d060"
@@ -2691,10 +2691,11 @@
       addTree(x, z);
       trees.push({ x, z });
     }
-    [[21, 2], [52, 1], [76, 2], [105.5, 1], [134.5, 2], [165, 1], [193, 2], [219, 1], [250, -14], [-22, 3], [-46, 2],
-     [14, 37], [40, 38], [64, 37], [90, 38], [130, 50], [-17, 38], [-44, 37],
-     [196, 36], [210, 46], [224, 35], [236, 50], [247, 40], [202, 54],
-     [40, -18], [75, -20], [120, -18], [165, -20], [215, -18]].forEach(([tx, tz]) => plantTree(tx, tz));
+    [[27, 3], [89, 1], [137, 3], [185, 1], [243, 3], [294, 1], [350, 3], [394, 1], [450, -22], [-35, 4], [-78, 3],
+     [19, 60], [63, 65], [100, 60], [142, 65], [226, 85], [-21, 65], [-71, 60],
+     [350, 58], [372, 76], [394, 56], [412, 85], [430, 65], [362, 90],
+     [63, -28], [125, -32], [204, -28], [280, -32], [370, -28],
+     [-100, 20], [-100, -20], [160, 30], [320, -30], [460, 20], [460, -20], [60, 70], [250, 70]].forEach(([tx, tz]) => plantTree(tx, tz));
     // Park pond and bench
     (function () {
       const pond = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 0.06, 32), new THREE.MeshStandardMaterial({ color: 0x6fc3e8, roughness: 0.15, metalness: 0.2 }));
@@ -2822,7 +2823,7 @@
     // ==================================================================
     // The Creepy House: scary dolls, ghosts and spooky noises
     // ==================================================================
-    const CREEPY_X = -30;
+    const CREEPY_X = -100;
     const creepy = makeBuilding(CREEPY_X, true, {
       W: 16, D: 14, name: "Creepy House", wall: M(0x4a4458, 0.9), trim: M(0x1c1b20), floor: ["#2e2a35", "#3a3542"],
       pitch: M(0x1f1c26, 0.8), sign: "KEEP OUT", signBg: "#1c1b20", signFg: "#b5ff6a"
@@ -3182,23 +3183,23 @@
     const dotty = makeNPC("dotty", "Dotty", {
       skin: "#f1cdb5", top: 0xfff1dc, skirt: 0xe23b4e, lips: "#d27a82",
       hair: 0xb5651d, hairDeep: 0x8a4513, hairFront: 0xd98a3a, hairFront2: 0xc97a2c
-    }, -33.4, 0, 9.3, 0, "#ffb3b3");
+    }, -87.4, 0, 9.3, 0, "#ffb3b3");
     const poppy = makeNPC("poppy", "Poppy", {
       skin: "#e8bfa0", top: 0xe23b4e, skirt: 0x2e9e6b, lips: "#c9636d",
       hair: 0xd9b56a, hairDeep: 0xb89247, hairFront: 0xf3dfa8, hairFront2: 0xe8cf90
-    }, 66.6, 0, 9.3, 0, "#b9e6b0");
+    }, 62.6, 0, 9.3, 0, "#b9e6b0");
     const freya = makeNPC("freya", "Freya", {
       skin: "#d9a98b", top: 0x4f79b8, skirt: 0x1c1b20, lips: "#c56f78",
       hair: 0x6b4423, hairDeep: 0x4a2d16, hairFront: 0x8a5a30, hairFront2: 0x7a4e28, hairMinY: 1.7, locks: false
-    }, 30.6, 0, 28.7, Math.PI, "#a9d4ff");
+    }, -21.4, 0, 28.7, Math.PI, "#a9d4ff");
     const megan = makeNPC("megan", "Megan", {
       skin: "#b98562", top: 0xff4f9a, skirt: 0xe8b93c, lips: "#b0525e",
       hair: 0x2a1a12, hairDeep: 0x160d09, hairFront: 0x8a5a3c, hairFront2: 0x6b4423
-    }, 54.6, 0, 28.7, Math.PI, "#ffe08a");
+    }, 32.6, 0, 28.7, Math.PI, "#ffe08a");
     const eve = makeNPC("eve", "Eve", {
       skin: "#f2d2bf", top: 0x9fe0c6, skirt: 0xffffff, lips: "#d27a82",
       hair: 0x14100e, hairDeep: 0x090606, hairFront: 0x221815, hairFront2: 0x1a1210
-    }, 78.6, 0, 28.7, Math.PI, "#bfeedd");
+    }, 92.6, 0, 28.7, Math.PI, "#bfeedd");
     eve.size = 0.72;
     eve.group.scale.setScalar(0.72);
 
@@ -5843,7 +5844,7 @@
       eve: [[13, 14, "squish"], [14.5, 16, "cafe"]]
     };
     (function () {
-      const homes = { stella: { hx: 0, flip: true } };
+      const homes = { stella: { hx: -70, flip: true } };
       HOUSES.forEach((h) => (homes[h[0].toLowerCase()] = { hx: h[1], flip: h[2] }));
       const cafeIn = [[CAFE_X, 9.4], [CAFE_X, 4.6]];
       const squishIn = [[SQ_X, 9.4], [SQ_X, 4.6]];
@@ -6132,7 +6133,7 @@
     // ==================================================================
     // PHASE 5: St John's School and the Spanish lesson
     // ==================================================================
-    const SCHOOL_X = 186.5;
+    const SCHOOL_X = 360;
     const school = makeBuilding(SCHOOL_X, true, {
       W: 13, D: 14, name: "St John's School", wall: M(0xfff3c4), trim: M(0xe23b4e, 0.6), floor: ["#f3e3c3", "#fff8e6"],
       awning: ["#e23b4e", "#ffffff"], sign: "St John's School", signW: 9, signSize: 56, signBg: "#ffd84d", signFg: "#b0203a"
@@ -7023,7 +7024,7 @@
     // ==================================================================
     // Coco's house: over the road from her café, where she goes when the café is shut
     // ==================================================================
-    const COCO_HOME_X = 130.5;
+    const COCO_HOME_X = 220;
     const cocoHouse = makeBuilding(COCO_HOME_X, true, {
       W: 16, D: 12, name: "Coco's House", wall: M(0xd8f3e6), trim: trimWhite, floor: ["#dff7ef", "#fff6e8"],
       pitch: M(0x8a5a3c, 0.65), sign: "Coco", signBg: "#8a5a3c", signFg: "#fff1dc"
@@ -7069,8 +7070,8 @@
     // Margot's family about town: Fat Daddy (her dad) and Mabel (her very tall big sister)
     // ==================================================================
     // A loop round the whole town: along the gardens, over the road, through the park and back
-    const TOWN_LOOP = [[20, 10.9], [60, 10.9], [100, 10.9], [135, 10.9], [170, 10.9], [215, 10.9], [205, 26.5], [218, 40],
-      [200, 26.5], [125, 26.5], [90, 26.5], [45, 26.5], [14, 26.5], [-18, 26.5], [-25, 10.9]];
+    const TOWN_LOOP = [[-60, 10.9], [20, 10.9], [100, 10.9], [180, 10.9], [260, 10.9], [350, 10.9], [430, 10.9], [410, 26.5], [436, 70],
+      [400, 26.5], [250, 26.5], [180, 26.5], [90, 26.5], [28, 26.5], [-36, 26.5], [-50, 10.9]];
     const fatDaddy = makeNPC("fatdaddy", "Fat Daddy", {
       male: true, skin: "#d9a98b", top: 0x2c3e70, trousers: 0xb8a07a,
       hair: 0x4a2e1c, hairDeep: 0x2e1c10, hairFront: 0x4a2e1c, hairFront2: 0x4a2e1c, hairMinY: 2.92, locks: false
@@ -7910,7 +7911,7 @@
     // ==================================================================
     // The Neighbourhood Prison and the 20mph speed trap. Fat Daddy is the bobby on duty.
     // ==================================================================
-    const JAIL_X = 249.6;
+    const JAIL_X = 430;
     const station = makeBuilding(JAIL_X, false, {
       W: 12, D: 12, name: "Police Station", wall: M(0xdfe8f5), trim: M(0x1f3c88, 0.6), floor: ["#cfd8e6", "#eef2f8"],
       awning: ["#1f3c88", "#ffffff"], sign: "POLICE", signW: 6, signSize: 80, signBg: "#1f3c88", signFg: "#ffffff"
