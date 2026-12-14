@@ -1725,7 +1725,7 @@
       if (throttle > 0) carSpeed += (carSpeed < 0 ? 42 : 17) * throttle * dt;
       else if (throttle < 0) carSpeed += (carSpeed > 0 ? 42 : 12) * throttle * dt;
       else carSpeed -= Math.sign(carSpeed) * Math.min(Math.abs(carSpeed), 8 * dt);
-      carSpeed = Math.max(-12, Math.min(40, carSpeed));
+      carSpeed = Math.max(-12, Math.min(46, carSpeed));
 
       carSteer += (steer - carSteer) * Math.min(1, dt * 8);
       const grip = Math.max(-1, Math.min(1, carSpeed / 9));
@@ -8152,7 +8152,7 @@
       colliders.push({ minX: X - 5.5, maxX: X - 2.7, minY: 0, maxY: 2.8, minZ: 8.3, maxZ: 8.7, active: true });
       catchBoard = { canvas: cc, tex, text: null };
 
-      // ---- The 20mph zone: red and white signs at each end, and a yellow speed camera in the middle ----
+      // ---- The 20mph zone: one red and white sign where the zone starts, and a yellow speed camera in the middle ----
       const sc = document.createElement("canvas");
       sc.width = sc.height = 128;
       const sx = sc.getContext("2d");
@@ -8172,7 +8172,7 @@
       sx.fillText("20", 64, 68);
       const signMat = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(sc), roughness: 0.6 });
       const discGeo = new THREE.CircleGeometry(0.75, 28);
-      [[JAIL.zoneA, 13.7], [JAIL.zoneB, 13.7], [JAIL.zoneA, 24.3], [JAIL.zoneB, 24.3]].forEach(([x, z]) => {
+      [[JAIL.zoneA, 13.7]].forEach(([x, z]) => {
         addBox(0.14, 3.4, 0.14, x, 1.7, z, lampMetalMat, { solid: true });
         [-1, 1].forEach((s) => {
           const disc = new THREE.Mesh(discGeo, signMat);
