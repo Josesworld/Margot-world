@@ -93,16 +93,35 @@ There's now a small toggle button next to the microphone button:
 
 ## The town layout
 
-Margot's neighbourhood is now roughly 4x the size it was, laid out as a
-squared-off rectangle: a perimeter fence with four straight sides and right
-angles at the corners, one long road running through the middle with houses
-and shops along both sides. Houses and shops have been reshuffled to new
-spots along that road (e.g. Olivia, Dotty and Poppy's houses, the shops,
-the school, the police station and the concert hall are all at different
-positions than before) — so if you had directions memorised, they've
-changed. Walking, NPC routines, the speed trap, shops, school and jail were
-all re-tested against the new positions and work the same as before, just
-in new spots.
+The neighbourhood is now a proper little grid instead of one long road.
+There are two named streets:
+
+- **High Street** — the original main road, now home to a proper shopping
+  district all clustered together in the middle (Squish Squish, Coco's
+  Café, Pandota, the supermarket, Primarny and H&B Home, one after
+  another), with the school, the concert hall, the police station and
+  Coco's house further along it, and Olivia, Dotty and Poppy's houses too.
+- **Bramble Row** — a brand new second street, running parallel to High
+  Street a little way back from it. Freya, Megan and Eve all live here now,
+  in the same style of houses, just facing their own street instead of the
+  main one.
+- **Acorn Walk** — a short connecting street joining the two together, so
+  you can actually walk or drive between them rather than them being
+  separate islands.
+
+Each street has its own name sign on a little post where it's easiest to
+spot it. Houses and shops have all been reshuffled to new spots as part of
+this (so if you had directions memorised, they've changed again), and the
+two speed-limit signs have been scattered to new, less predictable spots
+along High Street — a 40mph zone and a 50mph zone, each well away from the
+shops this time. Both signs stay on High Street rather than Bramble Row on
+purpose: the speed camera logic only checks how far along the road you are,
+not which street you're on, so a sign on a second street could otherwise
+falsely trigger as cars pass the same point on the first. Walking, NPC
+routines (including Freya, Megan and Eve's garden/inside routines, which
+needed their own fix to point at Bramble Row instead of High Street), the
+speed trap, shops, school and jail were all re-tested against the new
+layout and work the same as before, just in new spots.
 
 The car is a bit quicker now too, and the speed trap has been split into
 two separate, easier zones spread along the road instead of one strict

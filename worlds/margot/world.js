@@ -157,6 +157,28 @@
     // Front walkway from pavement to house porch
     addBox(3.2, 0.12, 5.2, 0, 0.06, 8.6, pavementMat, { castShadow: false });
 
+    // ---- Bramble Row: a second street, running parallel to the main road ----
+    // Mirrors the main road's cross-section exactly, just shifted +63 in z.
+    const LANE2_N = 73.9;
+    const LANE2_S = 89.5;
+    const ROAD2_Z = [69, 95]; // [south-row z, north-row z] for buildings on this street
+    addBox(260, 0.08, 10, 30, 0.04, 82, asphaltMat, { castShadow: false });
+    for (let x = -100; x <= 160; x += 8) {
+      addBox(4, 0.09, 0.25, x, 0.045, 82, dashMat, { castShadow: false });
+    }
+    addBox(260, 0.16, 3, 30, 0.08, LANE2_N + 1.6, pavementMat, { castShadow: false });
+    addBox(260, 0.16, 3, 30, 0.08, LANE2_S - 1.6, pavementMat, { castShadow: false });
+    addBox(260, 0.2, 0.25, 30, 0.1, 77.0, kerbMat, { castShadow: false });
+    addBox(260, 0.2, 0.25, 30, 0.1, 87.0, kerbMat, { castShadow: false });
+
+    // A short connector street joining the main road to Bramble Row, so you
+    // can actually drive or walk between the two - Acorn Walk.
+    addBox(8, 0.08, 53, 85, 0.04, 50.5, asphaltMat, { castShadow: false });
+    addBox(2.6, 0.16, 53, 85 - 5.3, 0.08, 50.5, pavementMat, { castShadow: false });
+    addBox(2.6, 0.16, 53, 85 + 5.3, 0.08, 50.5, pavementMat, { castShadow: false });
+    addBox(0.25, 0.2, 53, 85 - 4.0, 0.1, 50.5, kerbMat, { castShadow: false });
+    addBox(0.25, 0.2, 53, 85 + 4.0, 0.1, 50.5, kerbMat, { castShadow: false });
+
     // Streetlamp
     const lampMetalMat = new THREE.MeshStandardMaterial({ color: 0x2f343a, metalness: 0.5, roughness: 0.4 });
     const lampBulbMat = new THREE.MeshStandardMaterial({
@@ -2083,7 +2105,7 @@
     // ------------------------------------------------------------------
     // Neighbourhood: Stella's house, Coco's Café, trees, signs
     // ------------------------------------------------------------------
-    const CAFE_X = 190;
+    const CAFE_X = 155;
 
     function makeTextTexture(lines, w, h, bg, fg, size) {
       const c = document.createElement("canvas");
@@ -2417,7 +2439,7 @@
     }
 
     // ---- Squish Squish, the squishie shop ----
-    const SQ_X = 140;
+    const SQ_X = 120;
     (function () {
       const X = SQ_X;
       const shelfMat = new THREE.MeshStandardMaterial({ color: 0xfff3fa, roughness: 0.6 });
@@ -2499,7 +2521,8 @@
     // A simple building you can walk into. Local z runs from the front wall (0) to the back (D).
     function makeBuilding(X, flip, o) {
       const W = o.W, D = o.D, S = { solid: true, camBlock: true };
-      const zf = (lz) => (flip ? 32 + lz : 6 - lz);
+      const zBase = o.zBase || [6, 32]; // [south-row z, north-row z] - which road this building faces
+      const zf = (lz) => (flip ? zBase[1] + lz : zBase[0] - lz);
       const zc = zf(D / 2);
       const fTex = makeTileTexture(o.floor[0], o.floor[1]);
       fTex.repeat.set(W / 2, D / 2);
@@ -2609,15 +2632,35 @@
     const HOUSES = [
       ["Olivia", -40, false, 0xffb066, 0xe2742b, ["#ffe6cc", "#ffffff"], 0xff9a3c, "#ff7a1a"],
       ["Dotty", -90, false, 0xfff1dc, 0xe23b4e, ["#ffe0e0", "#ffffff"], 0xe23b4e, "#e23b4e"],
-      ["Poppy", 60, false, 0xb9e6b0, 0x2e9e6b, ["#e2f7dc", "#ffffff"], 0x2e9e6b, "#2e9e6b"],
-      ["Freya", -24, true, 0xa9d4ff, 0x2c3e70, ["#dcecff", "#ffffff"], 0x4f79b8, "#2c3e70"],
-      ["Megan", 30, true, 0xffe08a, 0xff4f9a, ["#fff3c7", "#ffe3f1"], 0xff4f9a, "#ff4f9a"],
-      ["Eve", 90, true, 0xbfeedd, 0x2aa6a6, ["#dff7ef", "#ffffff"], 0x2aa6a6, "#2aa6a6"]
+      ["Poppy", 60, false, 0xb9e6b0, 0x2e9e6b, ["#e2f7dc", "#ffffff"], 0x2e9e6b, "#2e9e6b"]
     ];
     HOUSES.forEach(([nm, hx, flip, wallC, roofC, floorC, accentC, signBg]) => {
       const B = makeBuilding(hx, flip, { W: 16, D: 12, name: nm + "'s House", wall: M(wallC), trim: trimWhite, floor: floorC, pitch: M(roofC, 0.65), sign: nm, signBg: signBg, signFg: "#ffffff" });
       furnishHouse(B, accentC);
     });
+
+    // Freya, Megan and Eve live on Bramble Row, the second street, rather
+    // than the main road - same house style, just facing the other street.
+    const BRAMBLE_HOUSES = [
+      ["Freya", -70, true, 0xa9d4ff, 0x2c3e70, ["#dcecff", "#ffffff"], 0x4f79b8, "#2c3e70"],
+      ["Megan", 30, true, 0xffe08a, 0xff4f9a, ["#fff3c7", "#ffe3f1"], 0xff4f9a, "#ff4f9a"],
+      ["Eve", 120, true, 0xbfeedd, 0x2aa6a6, ["#dff7ef", "#ffffff"], 0x2aa6a6, "#2aa6a6"]
+    ];
+    BRAMBLE_HOUSES.forEach(([nm, hx, flip, wallC, roofC, floorC, accentC, signBg]) => {
+      const B = makeBuilding(hx, flip, { W: 16, D: 12, zBase: ROAD2_Z, name: nm + "'s House", wall: M(wallC), trim: trimWhite, floor: floorC, pitch: M(roofC, 0.65), sign: nm, signBg: signBg, signFg: "#ffffff" });
+      furnishHouse(B, accentC);
+    });
+
+    // ---- Street name signs ----
+    (function () {
+      const post = (x, z, h) => addBox(0.12, h, 0.12, x, h / 2, z, lampMetalMat, { solid: true, castShadow: false });
+      post(100, 13.0, 3.4);
+      makeSignBoard(["High Street"], 5.2, 0.9, "#2c3e70", "#ffffff", 50, 100, 3.6, 13.0, false);
+      post(-70, 71.0, 3.4);
+      makeSignBoard(["Bramble Row"], 5.6, 0.9, "#8a5a3c", "#fff1dc", 48, -70, 3.6, 71.0, false);
+      post(89, 50.5, 3.0);
+      makeSignBoard(["Acorn Walk"], 4.6, 0.8, "#2e9e6b", "#ffffff", 48, 89, 3.2, 50.5, false);
+    })();
 
     // ---- Shops ----
     const SHOP_SPOTS = [
@@ -2630,25 +2673,25 @@
       SHOP_SPOTS.push({ kind, x: X, z: B.zf(B.D - 5.4), label });
       return B;
     }
-    makeShop("pandota", "Shop at Pandota", 240, false, {
+    makeShop("pandota", "Shop at Pandota", 190, false, {
       W: 18, name: "Pandota", wall: M(0xfdf6f0), trimHex: 0x1c1b20, floor: ["#f4ece4", "#ffffff"],
       awning: ["#1c1b20", "#f7d060"], sign: "PANDOTA", signBg: "#1c1b20", signFg: "#f7d060"
     }, 0x1c1b20, [[0xf7d060, 0.3, 0.3, 0.3], [0xe8ebf0, 0.3, 0.25, 0.3], [0xffb3d1, 0.35, 0.2, 0.35], [0xf7d060, 0.25, 0.4, 0.25]]);
-    makeShop("meal", "Shop at Sumpermarkey", 290, false, {
+    makeShop("meal", "Shop at Sumpermarkey", 225, false, {
       name: "Sumpermarkey", wall: M(0xeaf7e6), trimHex: 0x2e9e6b, floor: ["#e6f0e3", "#ffffff"],
       awning: ["#2e9e6b", "#ffffff"], sign: "Sumpermarkey", signBg: "#2e9e6b", signFg: "#ffffff"
     }, 0x2e9e6b, [[0xe23b4e, 0.5, 0.6, 0.5], [0xffd84d, 0.5, 0.5, 0.5], [0x4f79b8, 0.4, 0.7, 0.4], [0xff9a3c, 0.5, 0.4, 0.5], [0x9fe0c6, 0.45, 0.65, 0.45]]);
-    makeShop("primarny", "Shop at Primarny", 340, false, {
+    makeShop("primarny", "Shop at Primarny", 260, false, {
       name: "Primarny", wall: M(0xe9f6ff), trimHex: 0x2aa6a6, floor: ["#e3f1f7", "#ffffff"],
       awning: ["#2aa6a6", "#ffffff"], sign: "PRIMARNY", signBg: "#2aa6a6", signFg: "#ffffff"
     }, 0x2aa6a6, [[0xff4f9a, 0.7, 0.75, 0.12], [0xc9a8f0, 0.7, 0.75, 0.12], [0x8fd3ff, 0.7, 0.75, 0.12], [0xffd84d, 0.7, 0.75, 0.12], [0x1c1b20, 0.7, 0.75, 0.12], [0xf8f6f3, 0.7, 0.75, 0.12]]);
-    const hbShop = makeShop("home", "Shop at H&B", 390, false, {
+    const hbShop = makeShop("home", "Shop at H&B", 295, false, {
       name: "H&B", wall: M(0xfff6e0), trimHex: 0xff9a3c, floor: ["#f7ecd6", "#ffffff"],
       awning: ["#ff9a3c", "#ffffff"], sign: "H&B Home", signBg: "#ff9a3c", signFg: "#ffffff"
     }, 0xff9a3c, [[0xc98a4b, 0.6, 0.5, 0.5], [0x9fe0c6, 0.4, 0.7, 0.4], [0xffb3d1, 0.5, 0.4, 0.5], [0x4caf50, 0.45, 0.6, 0.45]]);
 
     // ---- Concert hall (open every day) ----
-    const HALL_X = 300;
+    const HALL_X = 210;
     const hall = makeBuilding(HALL_X, true, {
       W: 36, D: 22, doorW: 4, name: "Concert Hall", wall: M(0x3a2a5c), trim: M(0xf7d060, 0.4), floor: ["#2a2140", "#3a2f58"],
       sign: "CONCERT HALL", signW: 12, signBg: "#3a2a5c", signFg: "#f7d060"
@@ -3227,15 +3270,15 @@
     const freya = makeNPC("freya", "Freya", {
       skin: "#d9a98b", top: 0x4f79b8, skirt: 0x1c1b20, lips: "#c56f78",
       hair: 0x6b4423, hairDeep: 0x4a2d16, hairFront: 0x8a5a30, hairFront2: 0x7a4e28, hairMinY: 1.7, locks: false
-    }, -21.4, 0, 28.7, Math.PI, "#a9d4ff");
+    }, -67.4, 0, 91.7, Math.PI, "#a9d4ff");
     const megan = makeNPC("megan", "Megan", {
       skin: "#b98562", top: 0xff4f9a, skirt: 0xe8b93c, lips: "#b0525e",
       hair: 0x2a1a12, hairDeep: 0x160d09, hairFront: 0x8a5a3c, hairFront2: 0x6b4423
-    }, 32.6, 0, 28.7, Math.PI, "#ffe08a");
+    }, 32.6, 0, 91.7, Math.PI, "#ffe08a");
     const eve = makeNPC("eve", "Eve", {
       skin: "#f2d2bf", top: 0x9fe0c6, skirt: 0xffffff, lips: "#d27a82",
       hair: 0x14100e, hairDeep: 0x090606, hairFront: 0x221815, hairFront2: 0x1a1210
-    }, 92.6, 0, 28.7, Math.PI, "#bfeedd");
+    }, 122.6, 0, 91.7, Math.PI, "#bfeedd");
     eve.size = 0.72;
     eve.group.scale.setScalar(0.72);
 
@@ -5977,7 +6020,12 @@
       eve: [[13, 14, "squish"], [14.5, 16, "cafe"]]
     };
     (function () {
-      const homes = { stella: { hx: -70, flip: true } };
+      const homes = {
+        stella: { hx: -70, flip: true },
+        freya: { hx: -70, flip: true },
+        megan: { hx: 30, flip: true },
+        eve: { hx: 120, flip: true }
+      };
       HOUSES.forEach((h) => (homes[h[0].toLowerCase()] = { hx: h[1], flip: h[2] }));
       const cafeIn = [[CAFE_X, 9.4], [CAFE_X, 4.6]];
       const squishIn = [[SQ_X, 9.4], [SQ_X, 4.6]];
@@ -6008,6 +6056,18 @@
           cafe: { lane: LANE_N, approach: c[2] ? cafeIn : [], yaw: Math.PI, spots: [[c[0], c[1]]] },
           squish: { lane: LANE_N, approach: squishIn, yaw: s[2], spots: [[s[0], s[1]]] }
         };
+      });
+      // Freya, Megan and Eve's houses are on Bramble Row, not the main road,
+      // so their garden/inside phases need Bramble Row's own geometry - the
+      // generic pass above just built them using the main road's by mistake.
+      const BR_NORTH = ROAD2_Z[1], BR_GARDEN = ROAD2_Z[1] + 6;
+      [freya, megan, eve].forEach((n) => {
+        const h = homes[n.id];
+        const lane = LANE2_S;
+        const zG = (z) => BR_GARDEN - z;
+        const zH = (lz) => BR_NORTH + lz;
+        n.routine.garden = { lane, approach: [], yaw: n.homeYaw, stroll: true, spots: [[n.home.x, n.home.z], [h.hx - 4.5, zG(8.2)], [h.hx + 5.2, zG(8.4)], [h.hx - 2.6, zG(10.2)], [h.hx + 5.6, zG(10.1)]] };
+        n.routine.inside = { lane, approach: [[h.hx, zH(-2.4)], [h.hx, zH(2.2)]], yaw: Math.PI, spots: [[h.hx + 0.6, zH(5)]] };
       });
     })();
     function routineWant(n) {
@@ -6266,7 +6326,7 @@
     // ==================================================================
     // PHASE 5: St John's School and the Spanish lesson
     // ==================================================================
-    const SCHOOL_X = 360;
+    const SCHOOL_X = 270;
     const school = makeBuilding(SCHOOL_X, true, {
       W: 13, D: 14, name: "St John's School", wall: M(0xfff3c4), trim: M(0xe23b4e, 0.6), floor: ["#f3e3c3", "#fff8e6"],
       awning: ["#e23b4e", "#ffffff"], sign: "St John's School", signW: 9, signSize: 56, signBg: "#ffd84d", signFg: "#b0203a"
@@ -7157,7 +7217,7 @@
     // ==================================================================
     // Coco's house: over the road from her café, where she goes when the café is shut
     // ==================================================================
-    const COCO_HOME_X = 220;
+    const COCO_HOME_X = 340;
     const cocoHouse = makeBuilding(COCO_HOME_X, true, {
       W: 16, D: 12, name: "Coco's House", wall: M(0xd8f3e6), trim: trimWhite, floor: ["#dff7ef", "#fff6e8"],
       pitch: M(0x8a5a3c, 0.65), sign: "Coco", signBg: "#8a5a3c", signFg: "#fff1dc"
@@ -8163,12 +8223,11 @@
       door: { x: JAIL_X + 3.0, z: station.zf(6) },
       desk: { x: JAIL_X - 3, z: station.zf(6.4) },
       window: { x: JAIL_X + 4.1, z: 8.0 },                            // outside, by the barred window
-      // Two separate speed zones spread along the road, each with its own
-      // single sign and its own camera - a gentler 40 zone nearer the
-      // café, then a 50 zone further up towards the school and hall.
+      // Two separate speed zones, scattered to different, less predictable
+      // spots along the main road rather than both sitting by the shops.
       zones: [
-        { limit: 40, camX: 170, zoneA: 140, zoneB: 200, signZ: 13.7, camZ: 24.3 },
-        { limit: 50, camX: 350, zoneA: 320, zoneB: 380, signZ: 13.7, camZ: 24.3 }
+        { limit: 40, camX: -60, zoneA: -90, zoneB: -30, signZ: 13.7, camZ: 24.3 },
+        { limit: 50, camX: 380, zoneA: 350, zoneB: 410, signZ: 13.7, camZ: 24.3 }
       ]
     };
     const jailDoorCollider = { minX: JAIL_X + 2.05, maxX: JAIL_X + 2.35, minY: 0, maxY: 4.5, minZ: station.zf(7), maxZ: station.zf(5), active: false };
