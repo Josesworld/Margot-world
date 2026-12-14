@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neighbourhood Starter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: #87ceeb;
+    }
+    #hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+    .btn {
+      background: rgba(24, 24, 30, 0.78);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: background 0.15s ease;
+    }
+    .btn:hover {
+      background: rgba(219, 112, 147, 0.9);
+    }
+    #controlsPanel {
+      position: fixed;
+      top: 96px;
+      left: 14px;
+      width: 290px;
+      background: rgba(24, 24, 30, 0.78);
+      color: #f4f4f6;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      backdrop-filter: blur(6px);
+      z-index: 26;
+      max-height: calc(100vh - 170px);
+      overflow-y: auto;
+    }
+    .panelHead {
+      font-weight: 700;
+      color: #ffd1e3;
+      margin: 2px 0 4px;
+    }
+    .panelHead ~ .panelHead {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    #padStatus {
+      font-weight: 400;
+      color: #c9c9d2;
+    }
+    #hud { flex-wrap: wrap; max-width: 60vw; }
+    #shopItems { max-height: 56vh; overflow-y: auto; }
+    #wardrobe, #decorPanel {
+      position: fixed;
+      top: 96px;
+      right: 14px;
+      width: 330px;
+      max-height: calc(100vh - 210px);
+      overflow-y: auto;
+      background: rgba(24, 24, 30, 0.9);
+      color: #ffffff;
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 12px;
+      padding: 12px;
+      z-index: 12;
+      display: none;
+      backdrop-filter: blur(8px);
+    }
+    #wardTabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .swatch { width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.6); flex: none; }
+    .shopRow.wearing { border-color: #7fe0a0; }
+    #gameBar {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 440px;
+      background: rgba(24, 24, 30, 0.88);
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 12px;
+      padding: 10px 14px 14px;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      z-index: 12;
+      display: none;
+    }
+    #gbTrack { position: relative; height: 22px; margin-top: 8px; border-radius: 11px; background: rgba(255,255,255,0.14); overflow: hidden; }
+    #gbFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #7fe0a0, #ffd76a, #ff5fa2); }
+    #gbZone { position: absolute; top: 0; bottom: 0; left: 40%; width: 20%; background: rgba(127, 224, 160, 0.75); display: none; }
+    #gbMarker { position: absolute; top: -2px; bottom: -2px; width: 6px; margin-left: -3px; background: #ffffff; border-radius: 3px; display: none; }
+    #controlsPanel.hidden {
+      display: none;
+    }
+    .key {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-weight: 700;
+      margin-right: 4px;
+      color: #ffd1e3;
+    }
+    #prompt {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(24, 24, 30, 0.85);
+      color: #ffffff;
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 999px;
+      padding: 9px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      display: none;
+      z-index: 10;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      margin-left: -4px;
+      margin-top: -4px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid rgba(0, 0, 0, 0.6);
+      display: none;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #speedo {
+      position: fixed;
+      bottom: 24px;
+      right: 20px;
+      background: rgba(24, 24, 30, 0.8);
+      color: #ffd1e3;
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      display: none;
+      z-index: 10;
+      pointer-events: none;
+    }
+    #speedVal {
+      font-size: 24px;
+      color: #ffffff;
+      margin-right: 4px;
+    }
+    #statusTag {
+      position: fixed;
+      top: 54px;
+      right: 14px;
+      background: rgba(24, 24, 30, 0.72);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 10;
+      pointer-events: none;
+    }
+    #coinText { color: #ffd76a; }
+    #bubbles { position: fixed; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; }
+    .bubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      max-width: 260px;
+      background: #ffffff;
+      color: #25252b;
+      border-radius: 14px;
+      padding: 8px 13px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.3;
+      text-align: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+    }
+    .bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -7px;
+      margin-left: -7px;
+      border: 7px solid transparent;
+      border-top-color: #ffffff;
+      border-bottom: 0;
+    }
+    .bubble .who { display: block; font-size: 11px; color: #d6408f; margin-bottom: 1px; }
+    #hotbar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+    .slot {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      background: rgba(24, 24, 30, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 9px;
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+    }
+    .slot.selected { border-color: #ff8fc0; box-shadow: 0 0 0 2px rgba(255, 143, 192, 0.35); }
+    .slot .num { position: absolute; top: 2px; left: 5px; font-size: 10px; font-weight: 700; color: #c9c9d2; }
+    .slot .icon { font-size: 24px; line-height: 1; }
+    .slot .label { font-size: 9px; font-weight: 600; margin-top: 2px; color: #ffd1e3; }
+    .slot .count { position: absolute; bottom: 2px; right: 5px; font-size: 11px; font-weight: 700; }
+    #chatInput {
+      position: fixed;
+      left: 14px;
+      bottom: 90px;
+      width: 230px;
+      background: rgba(24, 24, 30, 0.78);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+      z-index: 10;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    #chatInput:focus { border-color: #ff8fc0; }
+    #micBtn { position: fixed; left: 252px; bottom: 90px; z-index: 10; padding: 8px 12px; }
+    #micBtn.listening { background: #e23b4e; border-color: #ffffff; }
+    #voiceBadge {
+      position: fixed;
+      bottom: 142px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      display: none;
+      z-index: 11;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #voiceBadge.listen { display: block; background: rgba(226, 59, 78, 0.94); animation: micPulse 1.2s ease-in-out infinite; }
+    #voiceBadge.wait { display: block; background: rgba(24, 24, 30, 0.85); border-color: rgba(255, 255, 255, 0.4); color: #ffd1e3; }
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(226, 59, 78, 0.55); }
+      50% { box-shadow: 0 0 0 9px rgba(226, 59, 78, 0); }
+    }
+    .bubble.thinking { color: #d6408f; letter-spacing: 4px; font-size: 20px; line-height: 1; padding-bottom: 12px; }
+    #chatInput::placeholder { color: #b9b9c4; }
+    #shopPanel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 330px;
+      background: rgba(24, 24, 30, 0.9);
+      color: #ffffff;
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 14px;
+      padding: 16px;
+      z-index: 12;
+      display: none;
+      backdrop-filter: blur(8px);
+    }
+    .shopTitle { font-size: 18px; font-weight: 700; color: #ffd1e3; margin-bottom: 10px; text-align: center; }
+    .shopRow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 2px solid transparent;
+      background: rgba(255, 255, 255, 0.08);
+      margin-bottom: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .shopRow.selected { border-color: #ff8fc0; }
+    .shopRow .icon { font-size: 22px; }
+    .shopRow .price { margin-left: auto; color: #ffd76a; }
+    .shopHint { font-size: 11.5px; color: #c9c9d2; text-align: center; margin-top: 8px; line-height: 1.5; }
+    #chatDock {
+      position: fixed;
+      left: 14px;
+      bottom: 132px;
+      width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    #chatLog {
+      width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .logLine {
+      background: rgba(24, 24, 30, 0.62);
+      color: #ffffff;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 12.5px;
+      line-height: 1.35;
+    }
+    .logLine b { color: #ffd1e3; }
+    #chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      pointer-events: auto;
+    }
+    .chip {
+      background: rgba(255, 255, 255, 0.92);
+      color: #25252b;
+      border: 2px solid transparent;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.selected { border-color: #ff5fa2; }
+    #questTag {
+      position: fixed;
+      top: 92px;
+      right: 14px;
+      max-width: 290px;
+      background: rgba(24, 24, 30, 0.72);
+      color: #ffffff;
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      line-height: 1.4;
+      z-index: 10;
+      pointer-events: none;
+      display: none;
+    }
+    #questTag b { display: block; color: #ffd76a; font-size: 12.5px; }
+    #quizPanel {
+      position: fixed;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 350px;
+      background: rgba(24, 24, 30, 0.92);
+      color: #ffffff;
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 14px;
+      padding: 16px;
+      z-index: 12;
+      display: none;
+      backdrop-filter: blur(8px);
+    }
+    #quizWord { font-size: 30px; font-weight: 700; text-align: center; color: #ffd76a; margin: 4px 0 10px; cursor: pointer; }
+    #quizSay { font-size: 12.5px; color: #ffd1e3; text-align: center; min-height: 34px; margin-top: 6px; line-height: 1.35; }
+    #quizItems .shopRow.right { border-color: #7fe0a0; background: rgba(127, 224, 160, 0.25); }
+    #quizItems .shopRow.wrong { border-color: #ff6b7d; background: rgba(226, 59, 78, 0.25); }
+    #tradePanel {
+      position: fixed;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px;
+      max-width: 94vw;
+      background: rgba(24, 24, 30, 0.93);
+      color: #ffffff;
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 14px;
+      padding: 16px;
+      z-index: 12;
+      display: none;
+      backdrop-filter: blur(8px);
+    }
+    #tradeCols { display: flex; gap: 12px; }
+    .tradeCol { flex: 1; min-width: 0; }
+    .tradeCol .shopRow { font-size: 13px; padding: 7px 9px; }
+    .tradeHead { font-size: 13px; font-weight: 700; color: #ffd76a; margin-bottom: 6px; text-align: center; }
+    #tradeMine, #tradeTheirs { max-height: 36vh; overflow-y: auto; }
+    #tradeMeter { position: relative; height: 14px; margin-top: 10px; border-radius: 7px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+    #tradeFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; transition: width 0.2s ease; }
+    #tradeMeterText { font-size: 12px; text-align: center; color: #c9c9d2; margin-top: 4px; }
+    #tradeMsg { font-size: 13px; color: #ffd1e3; text-align: center; min-height: 34px; margin-top: 6px; line-height: 1.35; }
+    #tradeBtns { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+    #tradeBtns .btn { padding: 10px 18px; font-size: 14px; }
+    #tradeOfferBtn { background: rgba(214, 64, 143, 0.9); }
+    #tradeBtns .btn.padSel { border-color: #ff8fc0; box-shadow: 0 0 0 2px rgba(255, 143, 192, 0.5); }
+    #cabinetPanel {
+      position: fixed;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 640px;
+      max-width: 94vw;
+      background: rgba(24, 24, 30, 0.93);
+      color: #ffffff;
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 14px;
+      padding: 16px;
+      z-index: 12;
+      display: none;
+      backdrop-filter: blur(8px);
+    }
+    #cabBag, #cabShow { max-height: 44vh; overflow-y: auto; }
+    #cabinetPanel .btn.padSel { border-color: #ff8fc0; box-shadow: 0 0 0 2px rgba(255, 143, 192, 0.5); }
+    #followTag {
+      position: fixed;
+      left: 14px;
+      top: 112px;
+      max-width: 46vw;
+      background: rgba(24, 24, 30, 0.72);
+      color: #ffd1e3;
+      border: 1px solid rgba(255, 192, 203, 0.4);
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 10;
+      pointer-events: none;
+      display: none;
+    }
+    #tierTag {
+      align-self: flex-start;
+      background: rgba(24, 24, 30, 0.62);
+      color: #ffd1e3;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      display: none;
+    }
+    #bagPanel {
+      position: fixed;
+      top: 96px;
+      right: 14px;
+      width: 250px;
+      background: rgba(24, 24, 30, 0.88);
+      color: #ffffff;
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 12px;
+      padding: 12px;
+      z-index: 11;
+      display: none;
+      backdrop-filter: blur(8px);
+    }
+    #toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(24, 24, 30, 0.88);
+      color: #ffffff;
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 30;
+    }
+    #pauseMenu {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 10, 16, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+    }
+    .pauseBox {
+      width: 290px;
+      background: rgba(24, 24, 30, 0.94);
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pauseBox .btn { padding: 11px 14px; font-size: 14px; }
+    #fade {
+      position: fixed;
+      inset: 0;
+      background: #05060d;
+      opacity: 0;
+      transition: opacity 0.7s ease;
+      pointer-events: none;
+      z-index: 20;
+    }
+    #roomTag {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      background: rgba(24, 24, 30, 0.72);
+      color: #ffd6e7;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 10;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <button class="btn" id="timeBtn">Skip to Night</button>
+    <button class="btn" id="resetBtn">Reset Character</button>
+    <button class="btn" id="bagBtn">Bag</button>
+    <button class="btn" id="wardrobeBtn">Wardrobe</button>
+    <button class="btn" id="decorBtn">Decorate</button>
+    <button class="btn" id="saveBtn">Save</button>
+    <button class="btn" id="optionsBtn">Options</button>
+  </div>
+
+  <div id="controlsPanel" class="hidden">
+    <div class="panelHead">Keyboard &amp; Mouse</div>
+    <div><span class="key">W A S D</span> or <span class="key">&uarr; &darr;</span> Move</div>
+    <div><span class="key">&larr; &rarr;</span> Rotate camera</div>
+    <div><span class="key">Space</span> Jump</div>
+    <div><span class="key">Right Drag</span> Orbit camera</div>
+    <div><span class="key">Scroll</span> or <span class="key">I</span> <span class="key">O</span> Zoom / First person</div>
+    <div><span class="key">Shift</span> Toggle Shift Lock</div>
+    <div><span class="key">E</span> or Click Door: Open / Close</div>
+    <div><span class="key">E</span> near car: Get in &middot; <span class="key">Space</span> Hop out</div>
+    <div><span class="key">W S</span> Accelerate / Brake &middot; <span class="key">A D</span> Steer</div>
+    <div><span class="key">E</span> <span class="key">F</span> or Click Winnie: Pet her</div>
+    <div><span class="key">E</span> Talk, sit, sleep, order at the caf&eacute;</div>
+    <div><span class="key">Enter</span> Pause / Options &middot; <span class="key">C</span> Margot says something</div>
+    <div><span class="key">V</span> or the Talk button: Voice chat on / off (hands free)</div>
+    <div><span class="key">/</span> or <span class="key">T</span> Type a message &middot; <span class="key">Esc</span> Stop chatting</div>
+    <div><span class="key">1</span>&ndash;<span class="key">8</span> or Click: Eat / drink from your bar</div>
+    <div><span class="key">Space</span> Sing taps / dance beats &middot; <span class="key">R</span> Turn furniture</div>
+    <div>In a school lesson: <span class="key">1</span>&ndash;<span class="key">4</span> or Click to answer, <span class="key">Esc</span> to leave</div>
+    <div>In the Swap Shop: Click items, <span class="key">1</span>&ndash;<span class="key">9</span> for yours, <span class="key">Esc</span> to finish</div>
+    <div><span class="key">E</span> at a display cabinet (Great Room): show off squishies and treasures</div>
+    <div>20 mph zone between the caf&eacute; and the school: watch the speedometer, or it's a day in the cell!</div>
+    <div><span class="key">E</span> at the pink e-scooter by the porch: ride it (<span class="key">E</span> again to hop off). Move and steer as normal</div>
+    <div><span class="key">E</span> at the parcel on the porch: open it &middot; <span class="key">E</span> at Sir Cuddles (Squish Squish, every second day): autograph</div>
+    <div>In a chat: &ldquo;Follow me!&rdquo; adds that neighbour to your group; &ldquo;Everyone follow me!&rdquo; brings all who are nearby</div>
+    <div class="panelHead">Controller <span id="padStatus">(not connected)</span></div>
+    <div><span class="key">Left Stick</span> Move</div>
+    <div><span class="key">Right Stick</span> Rotate camera</div>
+    <div><span class="key">A</span> Jump</div>
+    <div><span class="key">R3</span> Camera zoom (first person / near / far)</div>
+    <div><span class="key">X</span> Open / Close door, get in car</div>
+    <div><span class="key">RT</span> Accelerate &middot; <span class="key">LT</span> Brake / Reverse</div>
+    <div><span class="key">Left Stick</span> Steer &middot; <span class="key">A</span> Hop out</div>
+    <div><span class="key">X</span> or <span class="key">Y</span> Pet Winnie</div>
+    <div><span class="key">L3</span> Voice chat on / off (hands free)</div>
+    <div><span class="key">X</span> Talk, sit, sleep, order</div>
+    <div><span class="key">LB</span> <span class="key">RB</span> Pick a slot &middot; <span class="key">RT</span> Eat / drink</div>
+    <div><span class="key">D-Pad Right</span> Margot says something</div>
+    <div><span class="key">Start</span> Pause</div>
+    <div>In a chat: <span class="key">D-Pad Left / Right</span> pick a reply, <span class="key">X</span> say it, <span class="key">B</span> leave</div>
+    <div>In a school lesson: <span class="key">D-Pad</span> choose, <span class="key">X</span> answer, <span class="key">B</span> leave</div>
+    <div>In the Swap Shop or display cabinet: <span class="key">D-Pad</span> move, <span class="key">X</span> pick, <span class="key">B</span> finish</div>
+    <div><span class="key">D-Pad Up</span> Day / Night</div>
+    <div><span class="key">Back</span> Reset character</div>
+  </div>
+
+  <div id="roomTag">Outside</div>
+  <div id="prompt">Press E or Click Door to Open</div>
+  <div id="crosshair"></div>
+  <div id="statusTag"><span id="clockText">Day 1 · 09:00</span> &nbsp;·&nbsp; <span id="coinText">1000</span> Girlblox</div>
+  <div id="bubbles"></div>
+  <div id="hotbar"></div>
+  <input id="chatInput" type="text" maxlength="80" placeholder="Press / to chat" autocomplete="off" />
+  <button class="btn" id="micBtn" title="Voice chat on / off (V)">🎤 Talk</button>
+  <div id="voiceBadge"></div>
+  <div id="shopPanel">
+    <div class="shopTitle">Coco's Caf&eacute;</div>
+    <div id="shopItems"></div>
+    <div class="shopHint" id="shopHint"></div>
+  </div>
+  <div id="chatDock"><div id="chatLog"></div><div id="tierTag"></div><div id="chips"></div></div>
+  <div id="bagPanel"><div class="shopTitle">My Squishies</div><div id="bagItems"></div><div class="shopHint" id="bagHint"></div></div>
+  <div id="wardrobe"><div class="shopTitle">Margot's Wardrobe</div><div id="wardTabs"></div><div id="wardItems"></div><div class="shopHint" id="wardHint"></div></div>
+  <div id="decorPanel"><div class="shopTitle">Decorate</div><div id="decorItems"></div><div class="shopHint" id="decorHint"></div></div>
+  <div id="gameBar"><span id="gbLabel"></span><div id="gbTrack"><div id="gbFill"></div><div id="gbZone"></div><div id="gbMarker"></div></div></div>
+  <div id="questTag"></div>
+  <div id="followTag"></div>
+  <div id="quizPanel">
+    <div class="shopTitle" id="quizTitle"></div>
+    <div id="quizWord"></div>
+    <div id="quizItems"></div>
+    <div id="quizSay"></div>
+    <div class="shopHint" id="quizHint"></div>
+  </div>
+  <div id="tradePanel">
+    <div class="shopTitle" id="tradeTitle"></div>
+    <div id="tradeCols">
+      <div class="tradeCol"><div class="tradeHead">Margot gives</div><div id="tradeMine"></div></div>
+      <div class="tradeCol"><div class="tradeHead" id="tradeTheirHead"></div><div id="tradeTheirs"></div></div>
+    </div>
+    <div id="tradeMeter"><div id="tradeFill"></div></div>
+    <div id="tradeMeterText"></div>
+    <div id="tradeMsg"></div>
+    <div id="tradeBtns"><button class="btn" id="tradeOfferBtn">Offer swap</button><button class="btn" id="tradeCloseBtn">Finish</button></div>
+    <div class="shopHint" id="tradeHint"></div>
+  </div>
+  <div id="cabinetPanel">
+    <div class="shopTitle" id="cabTitle">My Collection</div>
+    <div style="display:flex;gap:12px">
+      <div class="tradeCol"><div class="tradeHead">In my bag</div><div id="cabBag"></div></div>
+      <div class="tradeCol"><div class="tradeHead" id="cabShowHead"></div><div id="cabShow"></div></div>
+    </div>
+    <div style="display:flex;justify-content:center;margin-top:10px"><button class="btn" id="cabCloseBtn" style="padding:10px 18px;font-size:14px">Close</button></div>
+    <div class="shopHint" id="cabHint"></div>
+  </div>
+  <div id="toast"></div>
+  <div id="pauseMenu">
+    <div class="pauseBox">
+      <div class="shopTitle">Paused &middot; Options</div>
+      <button class="btn" id="resumeBtn">Resume</button>
+      <button class="btn" id="pauseSaveBtn">Save Game</button>
+      <button class="btn" id="pauseControlsBtn">Show Controls List</button>
+      <button class="btn" id="voiceBtn">Voices: On</button>
+      <button class="btn" id="soundBtn">Spooky sounds: On</button>
+      <button class="btn" id="newGameBtn">New Game</button>
+      <div class="shopHint">Press Enter to carry on. The game also saves by itself.</div>
+    </div>
+  </div>
+  <div id="fade"></div>
+  <div id="speedo"><span id="speedVal">0</span> mph</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // Which world this is, and where to find the relay server for playing
+    // with other PCs on your home network.
+    //
+    // If this page was opened straight from the relay server (e.g. you
+    // browsed to http://<host-pc>:3000/worlds/margot/index.html on the
+    // second PC) this just works with no editing needed.
+    //
+    // If you opened this file directly (double-clicked it, or it's served
+    // some other way), set RELAY_URL to the LAN address the relay server
+    // printed when you ran `npm start` in server/, e.g.
+    //   window.RELAY_URL = "http://192.168.1.42:3000";
+    // Leave it set to null to just play solo, offline.
+    const params = new URLSearchParams(location.search);
+    window.WORLD_ID = params.get("world") || "margot";
+    window.RELAY_URL =
+      params.get("relay") || (location.protocol !== "file:" ? location.origin : null);
+  </script>
+  <script src="../../shared/inventory.js"></script>
+  <script src="../../shared/player-movement.js"></script>
+  <script src="../../shared/network.js"></script>
+  <script src="../../shared/chat.js"></script>
+  <script src="world.js"></script>
+</body>
+</html>

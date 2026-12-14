@@ -1,0 +1,14 @@
+{
+  "name": "neighbourhood-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lightweight local-network relay server for the shared neighbourhood game engine.",
+  "main": "relay.js",
+  "scripts": {
+    "start": "node relay.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

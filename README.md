@@ -1,1 +1,116 @@
-# road-traffic-accident-report
+# Neighbourhood — shared engine
+
+This folder splits the game into a reusable core (`shared/`), one folder per
+world (`worlds/`), and a small relay server (`server/`) so two PCs on the
+same home network can visit each other's worlds.
+
+```
+shared/
+  inventory.js        coins, wardrobe, squishie bag — travels between worlds
+  player-movement.js  turns keys/gamepad into a move direction + speed
+  network.js          talks to the relay server (optional, never blocks play)
+  chat.js             the Private / Public chat toggle
+worlds/
+  margot/
+    index.html         the page you open to play
+    world.js            Margot's neighbourhood: buildings, NPCs, shops, story...
+server/
+  relay.js             the Node + Socket.IO relay for two-PC play
+  package.json
+```
+
+## Playing solo
+
+Just open `worlds/margot/index.html` in a browser (double-click it, or drag
+it in). Nothing about single-player play has changed — it autosaves exactly
+as before.
+
+## Playing across two PCs on your home network
+
+1. **On one PC** (the "host" for this session — doesn't have to be the same
+   PC every time):
+   ```
+   cd server
+   npm install
+   npm start
+   ```
+   It'll print something like:
+   ```
+   Relay server running on port 3000
+   On the OTHER PC, set window.RELAY_URL in index.html to one of:
+     http://192.168.1.42:3000
+   ```
+2. **On that same PC**, open a browser to
+   `http://localhost:3000/worlds/margot/index.html` — it auto-detects the
+   relay (no editing needed) and you'll see a toast saying you're connected.
+3. **On the other PC**, open a browser to
+   `http://192.168.1.42:3000/worlds/margot/index.html` (using the address
+   the server printed). It's served straight from the host PC, so there's
+   nothing to install on the second PC.
+
+Both players will see each other walking around, with a name tag over each
+visitor. Position updates are relayed about 12 times a second, which is
+plenty for a home LAN.
+
+### Visiting a different world
+
+Add `?world=<name>` to the URL to join a specific world's "room" on the
+relay, e.g. `...index.html?world=son`. Everyone with the same `world` value
+sees each other; different worlds don't see each other's avatars. (Each
+world is still its own separate HTML/JS, simulated locally by each player's
+own browser — the relay only passes along position, wardrobe and chat, not
+the world's NPCs or day/night cycle.)
+
+### Chat: Private vs Public
+
+There's now a small toggle button next to the microphone button:
+
+- **💬 Private** (default) — exactly as before: talking to whoever's
+  standing near you in the game.
+- **🌍 Public** — broadcasts to every connected player, in every world, not
+  just people near you or in your world. Click the button to switch; it's
+  remembered per message, so you can send one public "hello" and go back to
+  private chat for talking to the neighbours.
+
+## Adding a second world (e.g. for your son)
+
+1. Copy `worlds/margot/` to `worlds/<newname>/`.
+2. In the new `index.html`, change `window.WORLD_ID = "margot"` to your new
+   world's name (or just rely on the `?world=` URL parameter).
+3. Edit `world.js` to change the layout, NPCs, shops, etc. — it's a normal
+   copy of the game, so anything you'd normally change in a single-file
+   version still works the same way.
+4. Both worlds share the same `shared/` folder, so a player's coins,
+   wardrobe and squishie collection carry over automatically when they visit
+   the new world (their appearance and Girlblox balance travel; what's
+   actually in each house, shop or NPC roster is still specific to that
+   world).
+
+## What's genuinely shared vs. what's still per-world
+
+- **Shared and reused by every world:** the player's coins/wardrobe/squishie
+  data (`shared/inventory.js`), the keyboard/gamepad → movement-direction
+  logic (`shared/player-movement.js`), the networking client
+  (`shared/network.js`), and the Private/Public chat toggle
+  (`shared/chat.js`).
+- **Still specific to each world's `world.js`:** gravity/ground collision,
+  the 3D buildings and NPCs, shops, the day/night cycle, dialogue, voice
+  chat (speech recognition/synthesis), the economy's item catalogues, and
+  anything else that's really "this neighbourhood's own content." Splitting
+  those out further is a reasonable next step if you want it, but moving
+  them wouldn't be safe to do blind — they're woven through a lot of the
+  game's logic, so it'd need the same careful, tested, one-piece-at-a-time
+  approach used for everything else in this game.
+
+## A couple of things to know
+
+- Networking is best-effort: if the relay server isn't running or can't be
+  reached, the game just plays solo — nothing will hang or error.
+- This gives you **shared appearance, position and chat** between two PCs.
+  It does **not** yet synchronise a world's actual simulation (NPCs, shops,
+  day/night, saved progress) between two people playing the *same* world at
+  the same time — each PC still runs and saves its own copy of that world's
+  state. If you want two people to see the *same* NPCs, shop stock, and
+  save file live, that's a bigger follow-on project (one PC would need to
+  become the authoritative simulation and the other would mirror it), and
+  I'd want to scope that with you before building it.
