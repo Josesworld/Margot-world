@@ -99,6 +99,24 @@ in new spots.
    actually in each house, shop or NPC roster is still specific to that
    world).
 
+## The family
+
+Margot's house now has a bedroom for everyone: Dad, Holly and Mabel each
+have their own room at the back of the house (carved out of the old empty
+"Great Room"), alongside Margot's own bedroom. Dad, Holly and Mabel are all
+sized just a little smaller than the other characters now, so they fit
+through doors properly (Mabel used to be a giant who couldn't fit through
+any door — that joke's gone, she lives at home like everyone else now).
+
+There's also a new character, **Wilfred** — Margot's little brother, who
+was previously only mentioned in dialogue. He runs around the whole
+neighbourhood all day, and talks to Margot (and pipes up on his own,
+unprompted, wherever he happens to be) about space and planet facts, things
+he's picked up from YouTube Shorts, and a steady stream of dad jokes. He
+can't be asked to come along as a companion — he's always off on his own
+circuit — but talking to him directly always gets you a fact or a joke,
+whatever you actually say to him.
+
 ## What's genuinely shared vs. what's still per-world
 
 - **Shared and reused by every world:** the player's coins/wardrobe/squishie

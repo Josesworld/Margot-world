@@ -491,6 +491,27 @@
     })();
     addRoomLight(-4, -16);
 
+    // 7b. The back of the Great Room is divided into three small bedrooms,
+    //     one each for Dad, Holly and Mabel, now that none of them are too
+    //     big to fit through a door. A strip along z = -14 stays open as a
+    //     shared landing so you can walk into whichever room you want.
+    addBox(t, wallH, 8, -8, wallY, -18, pinkWallExt, { solid: true, camBlock: true });
+    addBox(t, wallH, 8, 1, wallY, -18, pinkWallExt, { solid: true, camBlock: true });
+    (function () {
+      const bed = (cx, cz) => {
+        addBox(2.2, 0.75, 3.6, cx, 0.58, cz, trimWhite, { solid: true });
+        addBox(2.0, 0.28, 2.7, cx, 1.0, cz + 0.45, cabinetPink);
+        addBox(2.2, 1.5, 0.25, cx, 1.0, cz - 1.75, deepPink, { solid: true });
+        addBox(1.3, 0.24, 0.6, cx, 1.02, cz - 1.2, trimWhite);
+      };
+      bed(-9.5, -18);     // Mabel's bed
+      bed(-3.5, -16.5);   // Dad's bed (set a touch forward, clear of the display cabinet behind it)
+      bed(5.5, -18);      // Holly's bed
+      makeSignBoard(["Mabel's Room"], 4.2, 0.8, "#1c1b20", "#ffffff", 50, -13, 2.6, -14.3, false);
+      makeSignBoard(["Dad's Room"], 4.2, 0.8, "#2c3e70", "#ffffff", 50, -3.5, 2.6, -14.3, false);
+      makeSignBoard(["Holly's Room"], 4.2, 0.8, "#ff5fa2", "#ffffff", 50, 5.5, 2.6, -14.3, false);
+    })();
+
     // Front Porch Bushes
     const bushMat = new THREE.MeshStandardMaterial({ color: 0x4b9342, roughness: 0.9 });
     addBox(1.5, 1.1, 1.2, -3.2, 0.55, 7.0, bushMat, { solid: true });
@@ -1531,7 +1552,9 @@
       else if (p.x > -12 && p.x < 12 && p.z > 27 && p.z < 46) label = "Stella's Garden";
       else if (p.x > SQ_X - 10 && p.x < SQ_X + 10 && p.z > -8 && p.z < 6) label = "Squish Squish";
       else if (p.x > 30 && p.x < 50 && p.z >= 6 && p.z < 11) label = "Olivia's Garden";
-      if (p.x > -18 && p.x < 10 && p.z > -22 && p.z <= -10) label = "Great Room";
+      if (p.x > -18 && p.x < 10 && p.z > -22 && p.z <= -10) {
+        label = p.z > -14 ? "Great Room" : p.x < -8 ? "Mabel's Room" : p.x < 1 ? "Dad's Room" : "Holly's Room";
+      }
       {
         for (let i = 0; i < buildings.length; i++) {
           const b = buildings[i];
@@ -7103,35 +7126,31 @@
         tuft.position.set(x, y, z);
         d.head.add(tuft);
       });
-      fatDaddy.size = 1.08;
-      fatDaddy.group.scale.setScalar(1.08);
+      fatDaddy.size = 0.92;
+      fatDaddy.group.scale.setScalar(0.92);
       fatDaddy.pace = 1.4;
       fatDaddy.noFollow = "I can't keep up with you, love. You go on, I'm having a stroll.";
 
-      // Mabel: slim and twice as tall as everybody else, with a normal sized head on top
-      const WIDE = 1.5, TALL = 2.2;
-      mabel.group.scale.set(WIDE, TALL, WIDE);
-      mabel.doll.head.scale.y = WIDE / TALL;
-      mabel.doll.headY = 2.2 * (1 - WIDE / TALL);
-      mabel.doll.head.position.y = mabel.doll.headY;
-      const tag = mabel.group.children[mabel.group.children.length - 1];
-      tag.scale.set(1.9 / WIDE * 1.3, 0.53 / TALL * 1.3, 1);
-      tag.position.y = 3.2;
-      mabel.size = 1.55;
+      // Mabel: a bit smaller than everybody else now, same as Dad and Holly, so she fits through doors like the rest of the family.
+      mabel.size = 0.92;
+      mabel.group.scale.setScalar(0.92);
       mabel.pace = 1.6;
-      mabel.noFollow = "I can't follow you, little sis. One step of mine is ten of yours!";
+      mabel.noFollow = "Go on without me, little sis, I'll catch you up!";
 
       // Their days. Fat Daddy strolls through town from 11:00 to 15:00, otherwise he is at home in Margot's house.
-      // Mabel is too tall for any front door, so she wanders the town all day and all night.
+      // Mabel is out and about from late morning to early evening, then home for the night like everyone else.
       fatDaddy.homeYaw = 0;
       fatDaddy.exit = [];
       fatDaddy.routine = {
         wander: { lane: LANE_N, approach: [], yaw: 0, stroll: true, ring: true, spots: TOWN_LOOP, from: 11, to: 15, rest: "home" },
-        home: { lane: LANE_N, approach: [[0, 8.4]], yaw: 0, spots: [[1.2, 2.6]] }
+        home: { lane: LANE_N, approach: [[0, 8.4]], yaw: 0, spots: [[-3.5, -16.5]] }
       };
       mabel.homeYaw = Math.PI;
       mabel.exit = [];
-      mabel.routine = { wander: { lane: LANE_S, approach: [], yaw: Math.PI, stroll: true, ring: true, spots: TOWN_LOOP.slice(9).concat(TOWN_LOOP.slice(0, 9)).reverse() } };
+      mabel.routine = {
+        wander: { lane: LANE_S, approach: [], yaw: Math.PI, stroll: true, ring: true, spots: TOWN_LOOP.slice(9).concat(TOWN_LOOP.slice(0, 9)).reverse(), from: 10, to: 20, rest: "home" },
+        home: { lane: LANE_N, approach: [[0, 8.4]], yaw: 0, spots: [[-9.5, -16]] }
+      };
 
       VOICE_STYLE.fatdaddy = { male: true, pitch: 0.72, rate: 0.9, like: /george|arthur|daniel|thomas|uk english male/i };
       VOICE_STYLE.mabel = { pitch: 1.0, rate: 0.96, like: /serena|sonia|kate|hazel/i };
@@ -7811,15 +7830,15 @@
       hair: 0xe8cf90, hairDeep: 0xcdb06a, hairFront: 0xf7e7b4, hairFront2: 0xf0dca0
     }, -2.2, 0.2, 3.4, 0, "#ffd1e3");
     (function () {
-      holly.size = 1.12;                         // a grown-up, so a little taller than the girls
-      holly.group.scale.setScalar(1.12);
+      holly.size = 0.92;                         // a bit smaller than the other characters, same as Dad and Mabel
+      holly.group.scale.setScalar(0.92);
       holly.pace = 1.3;
       holly.homeYaw = 0;
       holly.exit = [];
       // Out and about from 10:00 to 16:00 (the same loop as Dad, starting from the far end), otherwise at home
       holly.routine = {
         wander: { lane: LANE_N, approach: [], yaw: 0, stroll: true, ring: true, spots: TOWN_LOOP.slice(4).concat(TOWN_LOOP.slice(0, 4)), from: 10, to: 16, rest: "home" },
-        home: { lane: LANE_N, approach: [[0, 8.4]], yaw: 0, spots: [[-2.2, 3.4]] }
+        home: { lane: LANE_N, approach: [[0, 8.4]], yaw: 0, spots: [[5.5, -16]] }
       };
       VOICE_STYLE.holly = { pitch: 1.06, rate: 1.1, like: /sonia|kate|libby|hazel/i };
       VOICE_ORDER.push("holly");
@@ -7907,6 +7926,115 @@
       "dotty+holly": [[["dotty", "Holly, your hair is the exact yellow I need for my sunflowers!"], ["holly", "Ah, 'ey, that's boss, that. Paint away, queen."]]],
       "holly+poppy": [[["poppy", "Holly, would you like some fairy cakes for Sunday?"], ["holly", "Ooh, yes please, love. I'm made up!"]]]
     });
+
+    // ==================================================================
+    // Wilfred: Margot's little brother. Runs rings round everyone, full of
+    // space facts, things he's learned on YouTube Shorts, and dad jokes.
+    // ==================================================================
+    const wilfred = makeNPC("wilfred", "Wilfred", {
+      male: true, skin: "#f2d2bf", top: 0x4caf50, trousers: 0x6b4423,
+      hair: 0xd9752a, hairDeep: 0xb8601f, hairFront: 0xe8864a, hairFront2: 0xd9752a, hairMinY: 2.6, locks: false
+    }, -5.5, 0.2, 2.0, 0, "#9fe6a0");
+    (function () {
+      wilfred.pace = 1.7;                        // runs rings round everyone
+      wilfred.noFollow = "Can't stop, too many facts to share with the neighbourhood!";
+      wilfred.homeYaw = 0;
+      wilfred.exit = [];
+      // Out from 8am to 9pm pestering the whole town, then home - though "home" for
+      // Wilfred just means the landing outside everyone else's rooms, naturally.
+      wilfred.routine = {
+        wander: { lane: LANE_S, approach: [], yaw: 0, stroll: true, ring: true, spots: TOWN_LOOP.slice(6).concat(TOWN_LOOP.slice(0, 6)), from: 8, to: 21, rest: "home" },
+        home: { lane: LANE_N, approach: [[0, 8.4]], yaw: 0, spots: [[-3.5, -12]] }
+      };
+      VOICE_STYLE.wilfred = { male: true, pitch: 1.18, rate: 1.18, like: /ryan|daniel|arthur|george|uk english male/i };
+      VOICE_ORDER.push("wilfred");
+      loadVoices();
+    })();
+    PERSONAS.wilfred = {
+      own: true,
+      noSquishie: "Haven't got one, sorry! I've got a fact though, if you want it instead.",
+      words: [
+        [/space|planet|moon|star|universe|galaxy/i, [
+          "Space fact! Jupiter is so big you could fit over a thousand Earths inside it.",
+          "Did you know there's a planet that might rain actual diamonds? It's called 55 Cancri e!",
+          "Saturn is so light it would actually float, if you had a bath big enough."
+        ]],
+        [/youtube|shorts|video/i, [
+          "I saw this video of a dog called Bobbie who got lost and walked nearly three thousand miles to find his way home. THREE THOUSAND MILES!",
+          "There's a Short of an octopus changing colour AND shape in under a second. My brain can't even do that fast."
+        ]],
+        [/joke|funny/i, ["Why don't scientists trust atoms? Because they make up everything!", "What do you call a fish with no eyes? A fsh!"]]
+      ],
+      greet: ["Margot! Did you know octopuses have three hearts?", "Hiya! Guess what I learned today...", "Oh good, you're here, I've been SAVING this fact for you."],
+      howareyou: ["I'm great! Did you know your skeleton basically renews itself every ten years? Mad.", "Can't complain! Well, I could, but I'd rather tell you a fact."],
+      name: ["I'm Wilfred! Keeper of facts, teller of jokes, official annoyer of sisters."],
+      thanks: ["No worries! Bonus fact: bananas are berries, but strawberries aren't."],
+      sorry: ["It's fine! Did you know 'sorry' is 'gomen' in Japanese? See, now you know something too."],
+      bye: ["Bye! Don't forget: a group of flamingos is called a flamboyance.", "See ya! I'll have a new fact ready for next time."],
+      joke: [
+        "Why don't scientists trust atoms? Because they make up everything!",
+        "What do you call a fish with no eyes? A fsh!",
+        "Why did the scarecrow win an award? Because he was outstanding in his field!",
+        "What do you call cheese that isn't yours? Nacho cheese!",
+        "Why can't you give Elsa a balloon? Because she'll let it go!",
+        "What's brown and sticky? A stick!"
+      ],
+      age: ["Old enough to know a LOT of facts, young enough to still annoy Mabel."],
+      yes: ["Yes! Correct! Like how yes, Pluto should still count as a planet. Fight me."],
+      no: ["No? Okay. Did you know 'no' is one of the first words babies learn?"],
+      why: ["Why? That's basically my whole personality. Why is the sky blue, though? Light scattering. Cool, right?"],
+      question: ["Ooh, a question! Love those. Here's a fact instead: honey never goes off. Ever."],
+      likeq: ["{w}? I like most things, but mostly space, YouTube Shorts, and dad jokes."],
+      compliment: ["Aw, thanks! Compliments probably release the same brain chemical as chocolate. Probably. I read it somewhere."],
+      insult: ["Rude! Though being rude uses more face muscles than smiling, so really you're the one working hard here."],
+      night: ["Night! Did you know you forget most of your dreams within ten minutes of waking up?"],
+      day: ["Lovely day for learning facts, this."],
+      wilfred: ["That's me! Fact machine, joke machine, occasional annoyance."],
+      dad: ["Dad's great. Did you know we share fifty percent of our DNA? Mad, that."],
+      mabel: ["Mabel pretends she doesn't like my facts. She definitely does."],
+      holly: ["Holly keeps telling me to turn my music down. I turn it UP instead. That's a joke. Mostly."],
+      margot: ["Margot's my sister! She pretends to ignore my facts but I know she loves them really."],
+      dog: ["Winnie is sound. Did you know dogs can smell about ten thousand times better than us?"],
+      school: ["School's fine. I learn my best facts from YouTube Shorts, if I'm honest."],
+      homework: ["Homework's just facts you're forced to learn. I prefer the ones I pick myself."],
+      game: ["You made this whole game? Dead clever. Fact to celebrate: the first video game was made in 1958!"],
+      food: ["Food's great. Honey's the only food that never spoils, you know."],
+      music: ["I've got great taste in music, actually. Holly disagrees. Holly is wrong."],
+      fallback: ["{w}? Interesting! Speaking of which, did you know octopuses have blue blood?"],
+      fallbackPlain: ["Ooh, okay! Speaking of nothing in particular, lightning is hotter than the surface of the sun."],
+      smart: [
+        "Did you know Jupiter is so big you could fit over a thousand Earths inside it?",
+        "Fun fact: a day on Venus is longer than a whole year on Venus!",
+        "I saw this video of a dog called Bobbie who got lost and walked nearly three thousand miles to find his way home. THREE THOUSAND MILES.",
+        "There's a planet that might rain actual diamonds. It's called 55 Cancri e. I'm calling it Diamond Planet.",
+        "Saturn is so light it would float in a bath, if you had one big enough.",
+        "Why don't scientists trust atoms? Because they make up everything!",
+        "The sun is so big that a million Earths could fit inside it. A MILLION.",
+        "There's a Short I saw where an octopus changes colour AND shape in under a second. Unreal.",
+        "Why did the scarecrow win an award? Because he was outstanding in his field!",
+        "A bolt of lightning is hotter than the surface of the sun. Properly mad, that."
+      ],
+      chatter: [
+        "Did you know a shrimp's heart is in its head?",
+        "I learned three new facts today. Want to hear all of them?",
+        "I'm working on a new joke. It's not ready yet, but it's going to be amazing.",
+        "I've been practising my dad jokes on Dad. He says they're terrible. I think that means they're working."
+      ],
+      chips: ["Tell me a fact!", "Tell me a joke!"]
+    };
+    // Wilfred can't be asked to come along like the neighbours (he's always off on his
+    // own circuit of the neighbourhood), so instead he pipes up with a random fact or joke
+    // wherever he happens to be - he doesn't need an audience.
+    let wilfredTimer = 15 + Math.random() * 20;
+    function updateWilfred(dt) {
+      wilfredTimer -= dt;
+      if (wilfredTimer > 0) return;
+      wilfredTimer = 22 + Math.random() * 18;
+      if (talkingTo || shopOpen || driving) return;
+      const pool = PERSONAS.wilfred.smart;
+      const line = pool[Math.floor(Math.random() * pool.length)];
+      say("wilfred", wilfred.group, 2.6, "Wilfred", line, Math.min(9, 4 + line.length / 22));
+    }
 
     // ==================================================================
     // The Neighbourhood Prison and the 20mph speed trap. Fat Daddy is the bobby on duty.
@@ -9854,6 +9982,7 @@
     function updateLife(dt) {
       updateFollowers(dt);
       updateDialogue(dt);
+      updateWilfred(dt);
       updateNeighbourLife(dt);
       updateSchool(dt);
       updateStory(dt);
