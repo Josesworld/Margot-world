@@ -22,6 +22,13 @@ const { Server } = require("socket.io");
 const PORT = process.env.PORT || 3000;
 
 const app = express();
+
+// Home page: visiting the server's root address (e.g. http://192.168.1.42:3000/)
+// opens the hub launcher (index.html at the project root).
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "..", "index.html"));
+});
+
 app.use(express.static(path.join(__dirname, "..")));
 
 const server = http.createServer(app);

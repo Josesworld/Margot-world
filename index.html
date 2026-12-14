@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b3df5">
+<title>Neighbourhood Hub</title>
+<style>
+  /* Everything is styled right here so this page stays one light file. */
+  :root {
+    --ink: #1f1747;
+    --card: #ffffff;
+    --pink: #ff4fa3;
+    --purple: #5b3df5;
+    --sun: #ffc83d;
+    --mint: #2fd6a5;
+    --sky: #35b8ff;
+    --radius: 26px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  html { background: #2fd6a5; }
+  body {
+    min-height: 100vh;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 12% 8%, #ffd86b 0 90px, transparent 91px),
+      radial-gradient(circle at 92% 18%, #ff8fd0 0 70px, transparent 71px),
+      linear-gradient(160deg, #7c5cff 0%, #35b8ff 55%, #2fd6a5 100%);
+    padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  main { max-width: 980px; margin: 0 auto; }
+
+  h1 {
+    margin: 4px 0 14px;
+    text-align: center;
+    color: #fff;
+    font-size: clamp(2rem, 7vw, 3.2rem);
+    letter-spacing: .5px;
+    text-shadow: 0 4px 0 rgba(31, 23, 71, .35);
+  }
+  h2 {
+    margin: 30px 4px 12px;
+    color: #fff;
+    font-size: clamp(1.4rem, 4.5vw, 1.9rem);
+    text-shadow: 0 3px 0 rgba(31, 23, 71, .3);
+  }
+
+  /* ---- who's playing ---- */
+  .profile {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: 0 8px 0 rgba(31, 23, 71, .25);
+  }
+  .profile label { display: block; font-weight: 700; font-size: 1.05rem; margin: 0 0 8px 4px; }
+  .profile .row { display: flex; gap: 10px; }
+  .profile input {
+    flex: 1; min-width: 0;
+    font: inherit; font-size: 1.3rem;
+    padding: 14px 16px;
+    border: 3px solid #d8d2ff; border-radius: 18px;
+    color: var(--ink); background: #faf9ff;
+  }
+  .profile input:focus { outline: none; border-color: var(--purple); background: #fff; }
+  button, .chip {
+    font: inherit; font-weight: 700;
+    border: 0; cursor: pointer;
+    min-height: 56px;
+    touch-action: manipulation;
+  }
+  .save {
+    padding: 0 22px; border-radius: 18px;
+    background: var(--sun); color: var(--ink); font-size: 1.1rem;
+    box-shadow: 0 5px 0 #d99a00;
+  }
+  .save:active { transform: translateY(4px); box-shadow: 0 1px 0 #d99a00; }
+  .hello { margin: 10px 4px 0; min-height: 1.5em; font-size: 1.05rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+  .chip {
+    min-height: 44px; padding: 0 16px; border-radius: 999px;
+    background: #ece8ff; color: var(--purple); font-size: 1rem;
+  }
+  .chip[aria-pressed="true"] { background: var(--purple); color: #fff; }
+
+  /* ---- grids ---- */
+  .grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+  .card {
+    position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+    min-height: 230px; padding: 18px;
+    border-radius: var(--radius);
+    color: #fff; text-decoration: none; overflow: hidden;
+    box-shadow: 0 8px 0 rgba(31, 23, 71, .3);
+    transition: transform .12s ease;
+  }
+  a.card:hover { transform: translateY(-3px) rotate(-.4deg); }
+  a.card:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(31, 23, 71, .3); }
+  a.card:focus-visible, .chip:focus-visible, .save:focus-visible, .tile:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+  .card .icon { margin: 0 0 auto; padding-bottom: 14px; font-size: 4rem; line-height: 1; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .2)); }
+  .card h3 { margin: 0; font-size: 1.7rem; text-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+  .card p { margin: 4px 0 0; font-size: 1.02rem; opacity: .95; }
+  .card .play {
+    align-self: flex-start; margin-top: 12px; padding: 10px 20px;
+    background: #fff; color: var(--ink); border-radius: 999px; font-weight: 700; font-size: 1.05rem;
+  }
+  .card.soon { filter: saturate(.55); box-shadow: 0 8px 0 rgba(31, 23, 71, .18); cursor: default; }
+  .badge {
+    position: absolute; top: 14px; right: 14px;
+    background: var(--ink); color: #fff; font-weight: 700; font-size: .9rem;
+    padding: 6px 12px; border-radius: 999px;
+  }
+  .badge.live { background: #fff; color: var(--purple); }
+
+  /* ---- arcade ---- */
+  .arcade { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 150px; padding: 14px; text-align: center;
+    border-radius: 22px; text-decoration: none; color: var(--ink);
+    background: #fff; box-shadow: 0 6px 0 rgba(31, 23, 71, .25);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  .tile .icon { font-size: 2.8rem; line-height: 1; }
+  .tile small { font-weight: 400; opacity: .7; }
+  a.tile:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(31, 23, 71, .25); }
+  .tile.empty { background: rgba(255, 255, 255, .35); color: #fff; border: 3px dashed rgba(255, 255, 255, .85); box-shadow: none; cursor: default; }
+
+  footer { margin: 28px 0 0; text-align: center; color: #fff; opacity: .9; font-size: .95rem; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>🏡 Neighbourhood</h1>
+
+  <!-- Who's playing? Saved in localStorage so every world picks it up. -->
+  <section class="profile" aria-label="Player">
+    <label for="playerName">Who's playing?</label>
+    <div class="row">
+      <input id="playerName" type="text" maxlength="24" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="Type your name">
+      <button class="save" id="saveName" type="button">Save</button>
+    </div>
+    <div class="hello" id="hello" aria-live="polite"></div>
+    <div class="chips" id="recent" aria-label="Recent players"></div>
+  </section>
+
+  <h2>🌍 Worlds</h2>
+  <section class="grid" id="worlds" aria-label="Worlds"></section>
+
+  <h2>🕹️ Arcade</h2>
+  <section class="grid arcade" id="arcade" aria-label="Arcade games"></section>
+
+  <footer>Playing on the same Wi-Fi as the host PC? Everyone can open this page from the address the relay prints.</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================================================================
+     ADD A WORLD: copy one line in WORLDS and change it.
+       href: ""  -> shows a "Coming Soon" card (nothing to click yet)
+       href: "worlds/<folder>/index.html" -> a playable card
+     ADD AN ARCADE GAME: copy a line in GAMES the same way.
+       href: ""  -> shows an empty "Your game here" tile
+       href: "arcade/<folder>/index.html" (or any standalone .html)
+     ================================================================ */
+  var WORLDS = [
+    { title: "Margot's World", blurb: "Shops, neighbours and a whole town to explore.", icon: "🌈", href: "worlds/margot/index.html",
+      colors: ["#ff4fa3", "#ff9a3d"] },
+    { title: "Wacky Horror World", blurb: "Something spooky is brewing…", icon: "🎃", href: "",
+      colors: ["#6a3df5", "#1f9d8a"] }
+    // { title: "Next World", blurb: "…", icon: "🚀", href: "worlds/next/index.html", colors: ["#35b8ff", "#2fd6a5"] },
+  ];
+
+  var GAMES = [
+    { title: "Game Slot 1", icon: "🎮", href: "" },
+    { title: "Game Slot 2", icon: "🧩", href: "" }
+    // { title: "Wilf and Margot's Farm", icon: "🌾", href: "arcade/wilf-and-margots-farm/index.html" },
+  ];
+
+  /* ---------------- player name ----------------
+     The worlds read the name from "sharedPlayerProfile_v1" (see shared/inventory.js),
+     so we write it there, keeping anything else already saved in that profile. */
+  var PROFILE_KEY = "sharedPlayerProfile_v1";
+  var RECENT_KEY = "hubRecentPlayers_v1";
+  var nameBox = document.getElementById("playerName");
+  var hello = document.getElementById("hello");
+  var recentBox = document.getElementById("recent");
+
+  function readJSON(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+  }
+  function cleanName(s) { return String(s || "").replace(/\s+/g, " ").trim().slice(0, 24); }
+
+  function savedName() {
+    var p = readJSON(PROFILE_KEY, null);
+    return p && typeof p.name === "string" ? p.name : "";
+  }
+
+  function saveName(raw) {
+    var name = cleanName(raw);
+    if (!name) return false;
+    var profile = readJSON(PROFILE_KEY, null);
+    if (!profile || typeof profile !== "object") profile = {};
+    profile.name = name;
+    var ok = writeJSON(PROFILE_KEY, profile);
+    var recent = readJSON(RECENT_KEY, []);
+    recent = [name].concat(recent.filter(function (n) { return n !== name; })).slice(0, 6);
+    writeJSON(RECENT_KEY, recent);
+    showHello(name, ok);
+    drawRecent();
+    return ok;
+  }
+
+  function showHello(name, ok) {
+    hello.textContent = name ? (ok === false ? "Hi " + name + "! (Couldn't save on this browser.)" : "Hi " + name + "! Pick a world and play. ✨") : "";
+  }
+
+  function drawRecent() {
+    var recent = readJSON(RECENT_KEY, []);
+    var current = cleanName(nameBox.value);
+    recentBox.innerHTML = "";
+    recent.forEach(function (n) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = n;
+      b.setAttribute("aria-pressed", n === current ? "true" : "false");
+      b.addEventListener("click", function () { nameBox.value = n; saveName(n); });
+      recentBox.appendChild(b);
+    });
+  }
+
+  document.getElementById("saveName").addEventListener("click", function () { saveName(nameBox.value); });
+  nameBox.addEventListener("keydown", function (e) { if (e.key === "Enter") { saveName(nameBox.value); nameBox.blur(); } });
+  nameBox.addEventListener("change", function () { saveName(nameBox.value); });
+  // Save as they type too, so just tapping a world straight after typing still works.
+  nameBox.addEventListener("input", function () {
+    var n = cleanName(nameBox.value);
+    if (!n) return;
+    var profile = readJSON(PROFILE_KEY, null);
+    if (!profile || typeof profile !== "object") profile = {};
+    profile.name = n;
+    writeJSON(PROFILE_KEY, profile);
+  });
+
+  nameBox.value = savedName();
+  showHello(nameBox.value);
+  drawRecent();
+
+  /* ---------------- cards and tiles ---------------- */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  var worldsBox = document.getElementById("worlds");
+  WORLDS.forEach(function (w) {
+    var live = !!w.href;
+    var card = el(live ? "a" : "div", "card" + (live ? "" : " soon"));
+    if (live) card.href = w.href; else card.setAttribute("aria-disabled", "true");
+    card.style.background = "linear-gradient(145deg," + w.colors[0] + "," + w.colors[1] + ")";
+    card.appendChild(el("span", "icon", w.icon));
+    card.appendChild(el("span", "badge" + (live ? " live" : ""), live ? "Open" : "Coming Soon"));
+    card.appendChild(el("h3", "", w.title));
+    card.appendChild(el("p", "", w.blurb));
+    if (live) {
+      card.appendChild(el("span", "play", "Play ▶"));
+      // Make sure whatever is typed in the name box is saved before the world loads.
+      card.addEventListener("click", function () { if (cleanName(nameBox.value)) saveName(nameBox.value); });
+    }
+    worldsBox.appendChild(card);
+  });
+
+  var arcadeBox = document.getElementById("arcade");
+  GAMES.forEach(function (g) {
+    var live = !!g.href;
+    var tile = el(live ? "a" : "div", "tile" + (live ? "" : " empty"));
+    if (live) tile.href = g.href;
+    tile.appendChild(el("span", "icon", g.icon));
+    tile.appendChild(el("span", "", g.title));
+    tile.appendChild(el("small", "", live ? "Tap to play" : "Your game here"));
+    arcadeBox.appendChild(tile);
+  });
+})();
+</script>
+</body>
+</html>
