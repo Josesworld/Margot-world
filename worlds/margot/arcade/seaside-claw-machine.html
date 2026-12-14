@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Seaside Claw Machine</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1014;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px 12px;
+      background: radial-gradient(circle at 50% 8%, #152b35 0%, #0b1014 75%);
+    }
+
+    /* Minimalist Top HUD */
+    .hud-bar {
+      width: min(94vw, 480px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, #16252e 0%, #0e171d 100%);
+      border: 1px solid #1f474a;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .stat-group {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #7ca5b5;
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 17.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+    }
+
+    .stat-value.spent {
+      color: #fbbf24;
+      text-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
+    }
+
+    .stat-value.won {
+      color: #4ade80;
+      text-shadow: 0 0 12px rgba(74, 222, 128, 0.3);
+    }
+
+    /* Xbox Gamepad Status Badge */
+    .gamepad-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(8, 15, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+      transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .gamepad-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #334155;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .gamepad-pill.connected {
+      color: #bbf7d0;
+      background: rgba(20, 83, 45, 0.42);
+      border-color: rgba(34, 197, 94, 0.5);
+    }
+
+    .gamepad-pill.connected .gamepad-dot {
+      background-color: #22c55e;
+      box-shadow: 0 0 10px #22c55e, 0 0 4px #86efac;
+    }
+
+    /* Arcade Cabinet Stage */
+    .stage-wrap {
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    .cabinet-frame {
+      padding: 7px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #0f524a 0%, #082c28 50%, #041715 100%);
+      border: 2px solid #1b7369;
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.8),
+        inset 0 2px 3px rgba(153, 246, 228, 0.25),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 100%;
+    }
+
+    /* Fixed 600x720 aspect canvas that never collapses to 0x0 */
+    #gameCanvas {
+      width: min(94vw, 480px);
+      aspect-ratio: 600 / 720;
+      height: auto;
+      max-height: calc(100vh - 148px);
+      display: block;
+      margin: 0 auto;
+      border-radius: 11px;
+      background-color: #0b1014;
+      box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.9);
+      touch-action: none;
+    }
+
+    /* Tactile Bottom Control Bar */
+    .controls-bar {
+      width: min(94vw, 480px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn-steer {
+      flex: 0 0 88px;
+      padding: 13px 10px;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #e2e8f0;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #334155 0%, #1e293b 65%, #0f172a 100%);
+      box-shadow:
+        0 5px 0 #090e17,
+        0 8px 16px rgba(0, 0, 0, 0.5),
+        inset 0 1px 1px rgba(255, 255, 255, 0.2);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.1s ease;
+    }
+
+    .btn-steer:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-steer:active,
+    .btn-steer.pressed {
+      transform: translateY(3px);
+      box-shadow:
+        0 2px 0 #090e17,
+        0 3px 8px rgba(0, 0, 0, 0.45),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-drop {
+      flex: 1 1 auto;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-transform: uppercase;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(180deg, #ef4444 0%, #dc2626 55%, #b91c1c 100%);
+      box-shadow:
+        0 5px 0 #7f1d1d,
+        0 10px 20px rgba(0, 0, 0, 0.55),
+        inset 0 2px 1px rgba(255, 255, 255, 0.35);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn-drop:hover:not(:disabled) {
+      filter: brightness(1.07);
+    }
+
+    .btn-drop:active:not(:disabled),
+    .btn-drop.pressed {
+      transform: translateY(3px);
+      box-shadow:
+        0 2px 0 #7f1d1d,
+        0 4px 10px rgba(0, 0, 0, 0.5),
+        inset 0 2px 2px rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-drop:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 460px) {
+      .hud-stats {
+        gap: 10px;
+      }
+      .stat-value {
+        font-size: 15px;
+      }
+      .btn-steer {
+        flex: 0 0 74px;
+        padding: 12px 6px;
+        font-size: 12.5px;
+      }
+      .btn-drop {
+        padding: 12px 10px;
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Minimalist Top HUD -->
+  <header class="hud-bar">
+    <div class="hud-stats">
+      <div class="stat-group">
+        <span class="stat-label">Your Coins</span>
+        <span id="hudBalance" class="stat-value">-</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">Total Won</span>
+        <span id="hudWon" class="stat-value won">£0.00</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">Prizes</span>
+        <span id="hudPrizes" class="stat-value">0</span>
+      </div>
+    </div>
+    <div id="gamepadPill" class="gamepad-pill" title="Wired Xbox Gamepad Status">
+      <span class="gamepad-dot"></span>
+      <span id="gamepadText">Xbox</span>
+    </div>
+  </header>
+
+  <!-- Arcade Cabinet Stage -->
+  <main class="stage-wrap">
+    <div class="cabinet-frame">
+      <canvas id="gameCanvas" width="600" height="720"></canvas>
+    </div>
+  </main>
+
+  <!-- Tactile Bottom Control Bar -->
+  <footer class="controls-bar">
+    <button id="btnLeft" class="btn-steer" type="button">◀ LEFT</button>
+    <button id="btnDrop" class="btn-drop" type="button">DROP CLAW (50p)</button>
+    <button id="btnRight" class="btn-steer" type="button">RIGHT ▶</button>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. LOGICAL CONSTANTS & CABINET GEOMETRY (FIXED 600 x 720)
+      // =========================================================================
+      const W = 600;
+      const H = 720;
+
+      const CAB_LEFT = 24;
+      const CAB_RIGHT = W - 24;
+      const RAIL_Y = 58;
+      const FLOOR_Y = 690;
+
+      // Acrylic Prize Chute on bottom-left
+      const CHUTE_LEFT = CAB_LEFT;
+      const CHUTE_RIGHT = 166;
+      const CHUTE_DROP_X = 95;
+      const CHUTE_WALL_TOP = 478;
+
+      // Trolley travel bounds
+      const TROLLEY_MIN_X = CHUTE_DROP_X;
+      const TROLLEY_MAX_X = CAB_RIGHT - 48;
+      const CABLE_MIN_LEN = 34;
+      const CABLE_MAX_LEN = 548;
+
+      // Cross-browser rounded rectangle helper (no ctx.roundRect)
+      function drawRoundedRect(c, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+      }
+
+      // =========================================================================
+      // 2. SYNTHESISED WEB AUDIO API (UNLOCKED ON FIRST INTERACTION)
+      // =========================================================================
+      class ClawAudio {
+        constructor() {
+          this.ctx = null;
+          this.motorOsc = null;
+          this.motorGain = null;
+        }
+
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+            if (this.ctx && !this.motorOsc) {
+              this.initMotorHum();
+            }
+          } catch (e) {
+            // Audio unavailable
+          }
+        }
+
+        initMotorHum() {
+          try {
+            const osc = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(90, this.ctx.currentTime);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(240, this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+
+            this.motorOsc = osc;
+            this.motorGain = gain;
+          } catch (e) {
+            // Ignore
+          }
+        }
+
+        updateMotorHum(gantrySpeed, cableSpeed) {
+          if (!this.ctx || !this.motorOsc || !this.motorGain) return;
+          try {
+            const now = this.ctx.currentTime;
+            const gNorm = Math.min(1, Math.abs(gantrySpeed) / 220);
+            const cNorm = Math.min(1, Math.abs(cableSpeed) / 240);
+            const active = Math.max(gNorm, cNorm);
+            const targetFreq = cNorm > 0.05 ? 115 + cNorm * 45 : 85 + gNorm * 35;
+            const targetGain = active > 0.04 ? 0.008 + active * 0.014 : 0.0001;
+            this.motorOsc.frequency.setTargetAtTime(targetFreq, now, 0.04);
+            this.motorGain.gain.setTargetAtTime(targetGain, now, 0.04);
+          } catch (e) {
+            // Ignore
+          }
+        }
+
+        playCoinInsert() {
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [2480, 3680].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = i === 0 ? 'sine' : 'triangle';
+              osc.frequency.setValueAtTime(freq, now);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.exponentialRampToValueAtTime(0.07, now + 0.005);
+              gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.11);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.12);
+            });
+          } catch (e) {
+            // Ignore
+          }
+        }
+
+        playClampSnap() {
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(140, now + 0.06);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.08);
+          } catch (e) {
+            // Ignore
+          }
+        }
+
+        playSlipThud() {
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(68, now + 0.18);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.21);
+          } catch (e) {
+            // Ignore
+          }
+        }
+
+        playWinFanfare() {
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, idx) => {
+              const t = now + idx * 0.065;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.exponentialRampToValueAtTime(0.09, t + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.3);
+            });
+          } catch (e) {
+            // Ignore
+          }
+        }
+      }
+
+      // =========================================================================
+      // 3. PRE-RENDERED PERFORATED METALLIC BACKPLATE
+      // =========================================================================
+      function buildBackplateCanvas() {
+        const off = document.createElement('canvas');
+        off.width = CAB_RIGHT - CAB_LEFT;
+        off.height = FLOOR_Y - RAIL_Y + 20;
+        const c = off.getContext('2d');
+
+        const bg = c.createLinearGradient(0, 0, 0, off.height);
+        bg.addColorStop(0, '#18242e');
+        bg.addColorStop(0.55, '#111a22');
+        bg.addColorStop(1, '#0c1319');
+        c.fillStyle = bg;
+        c.fillRect(0, 0, off.width, off.height);
+
+        // Subtle perforated grid holes
+        c.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        for (let y = 14; y < off.height - 10; y += 16) {
+          for (let x = 14; x < off.width - 10; x += 16) {
+            c.beginPath();
+            c.arc(x, y, 2.2, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+        return off;
+      }
+
+      // =========================================================================
+      // 4. PRIZE CATALOGUE (SQUISHIES, PLUSHIES, ROLLED UK BANKNOTES)
+      // =========================================================================
+      const SQUISHY_COLOURS = [
+        { name: 'Pink Squishy',   hi: '#fbcfe8', fill: '#f472b6', edge: '#be185d' },
+        { name: 'Cyan Squishy',   hi: '#cffafe', fill: '#22d3ee', edge: '#0e7490' },
+        { name: 'Lime Squishy',   hi: '#ecfccb', fill: '#a3e635', edge: '#4d7c0f' },
+        { name: 'Yellow Squishy', hi: '#fef9c3', fill: '#facc15', edge: '#a16207' }
+      ];
+
+      const PLUSHIE_TYPES = [
+        { subtype: 'teddy',   label: 'TEDDY',   valuePence: 350, main: '#b45309', light: '#d97706', belly: '#fde68a', r: 27 },
+        { subtype: 'octopus', label: 'OCTOPUS', valuePence: 300, main: '#9333ea', light: '#c084fc', belly: '#f3e8ff', r: 26 },
+        { subtype: 'duck',    label: 'DUCK',    valuePence: 300, main: '#eab308', light: '#fde047', belly: '#f97316', r: 25 },
+        { subtype: 'bunny',   label: 'BUNNY',   valuePence: 400, main: '#f472b6', light: '#fbcfe8', belly: '#ffffff', r: 27 }
+      ];
+
+      const NOTE_TYPES = [
+        { subtype: 'five',   label: '£5 NOTE',  short: '£5',  valuePence: 500,  fill: '#0d9488', dark: '#115e59', accent: '#99f6e4', r: 22 },
+        { subtype: 'ten',    label: '£10 NOTE', short: '£10', valuePence: 1000, fill: '#d97706', dark: '#92400e', accent: '#fde68a', r: 22 },
+        { subtype: 'twenty', label: '£20 NOTE', short: '£20', valuePence: 2000, fill: '#7c3aed', dark: '#4c1d95', accent: '#ddd6fe', r: 23 }
+      ];
+
+      // =========================================================================
+      // 5. MAIN GAME INITIALISATION
+      // =========================================================================
+      function initGame() {
+        const canvas = document.getElementById('gameCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const hudBalance = document.getElementById('hudBalance');
+        const hudWon = document.getElementById('hudWon');
+        const hudPrizes = document.getElementById('hudPrizes');
+        const gamepadPill = document.getElementById('gamepadPill');
+        const gamepadText = document.getElementById('gamepadText');
+        const btnLeft = document.getElementById('btnLeft');
+        const btnRight = document.getElementById('btnRight');
+        const btnDrop = document.getElementById('btnDrop');
+
+        const audio = new ClawAudio();
+        const backplateCanvas = buildBackplateCanvas();
+
+        // =========================================================================
+        // MARGOT'S WORLD BRIDGE - talks to the parent page by postMessage so the
+        // 50p drops spent/won here are real coins from Margot's own balance, and
+        // squishies won here land in her actual squishie bag (same bridge the
+        // Penny Falls machine uses).
+        // =========================================================================
+        let margotBalance = null; // Margot's coin balance, mirrored from the parent; null until we hear from it
+        function toParent(msg) {
+          try { window.parent.postMessage(Object.assign({ source: 'seasideClaw' }, msg), '*'); } catch (e) {}
+        }
+        window.addEventListener('message', (e) => {
+          const d = e.data;
+          if (!d || d.source !== 'margotWorld') return;
+          if (d.type === 'coins' && typeof d.coins === 'number') { margotBalance = d.coins; updateHUD(); }
+        });
+        toParent({ type: 'ready' });
+
+        // Maps a squishy colour name here to the theme index Margot's world expects
+        // (cyan/pink/lime/yellow) so the right colour lands in her actual bag.
+        const SQUISHY_THEME_INDEX = { 'Cyan Squishy': 0, 'Pink Squishy': 1, 'Lime Squishy': 2, 'Yellow Squishy': 3 };
+
+        function flashInsufficientFunds() {
+          addPopup(W / 2, 120, 'Not enough coins!', '#f87171');
+          if (btnDrop) {
+            btnDrop.style.filter = 'grayscale(0.6)';
+            setTimeout(() => { btnDrop.style.filter = ''; }, 260);
+          }
+        }
+
+        // Hidden 10-round shuffled UK Arcade Payout Director (6 FIRM / 4 SLIP)
+        const payoutDirector = {
+          deck: [],
+
+          refill() {
+            this.deck = [
+              'FIRM', 'FIRM', 'FIRM', 'FIRM', 'FIRM', 'FIRM',
+              'SLIP', 'SLIP', 'SLIP', 'SLIP'
+            ];
+            for (let i = this.deck.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              const tmp = this.deck[i];
+              this.deck[i] = this.deck[j];
+              this.deck[j] = tmp;
+            }
+          },
+
+          drawCycle() {
+            if (this.deck.length === 0) this.refill();
+            return this.deck.pop();
+          },
+
+          // Determine if the grabbed prize should hold firmly or slip dramatically
+          shouldHoldFirm(prize, cycleType) {
+            if (cycleType !== 'FIRM') return false;
+
+            const spent = state.spentPence;
+            const won = state.wonPence;
+            const val = prize.valuePence;
+
+            // Spend locks for rolled UK polymer banknotes
+            if (prize.category === 'note') {
+              if (val === 500 && spent < 300) return false;
+              if (val === 1000 && spent < 800) return false;
+              if (val === 2000 && spent < 1500) return false;
+              // Prevent runaway profit far above total spent
+              if (won + val > spent * 1.65 + 250) return false;
+            } else {
+              // Squishies & Plushies: generous, just prevent extreme runaway
+              if (spent >= 200 && won + val > spent * 1.85 + 300) return false;
+            }
+
+            return true;
+          }
+        };
+        payoutDirector.refill();
+
+        // Game state
+        const state = {
+          spentPence: 0,
+          wonPence: 0,
+          prizesWon: 0,
+          time: 0,
+
+          // Phases: AIM, DESCEND, CLAMP, ASCEND, RETURN, RELEASE, RESET
+          phase: 'AIM',
+          phaseTimer: 0,
+          currentCycle: 'FIRM',
+
+          // Gantry & Claw kinematics
+          trolleyX: 330,
+          trolleyVx: 0,
+          cableLen: CABLE_MIN_LEN,
+          cableVy: 0,
+          swingAngle: 0,
+          swingVel: 0,
+          prongOpen: 0.35, // 0 = closed, 1 = wide open
+
+          // Active grab state
+          grabbedPrize: null,
+          willSlip: false,
+          slipMode: null, // 'midlift' or 'prechute'
+          slipTriggerY: 0,
+          slipTriggerX: 0,
+
+          prizes: [],
+          popups: [],
+          particles: []
+        };
+
+        // Input state
+        const input = { left: false, right: false };
+        let gpConnected = false;
+        let gpDropWasPressed = false;
+
+        function updateHUD() {
+          if (hudBalance) hudBalance.textContent = margotBalance === null ? '-' : String(margotBalance);
+          if (hudWon) hudWon.textContent = '£' + (state.wonPence / 100).toFixed(2);
+          if (hudPrizes) hudPrizes.textContent = String(state.prizesWon);
+          if (btnDrop) btnDrop.disabled = state.phase !== 'AIM';
+        }
+
+        function addPopup(x, y, text, colour) {
+          state.popups.push({
+            x: Math.max(90, Math.min(W - 90, x)),
+            y: Math.max(90, y),
+            text,
+            colour,
+            life: 1.5,
+            maxLife: 1.5
+          });
+        }
+
+        function spawnSparkles(x, y, colour, count = 24) {
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 60 + Math.random() * 175;
+            state.particles.push({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 65,
+              size: 2.2 + Math.random() * 3.2,
+              colour: i % 3 === 0 ? '#ffffff' : colour,
+              life: 0.65 + Math.random() * 0.45,
+              maxLife: 1.1
+            });
+          }
+        }
+
+        // Create a single prize item
+        function createPrize(category, x, y, forcedIdx) {
+          if (category === 'squishy') {
+            const idx = forcedIdx !== undefined ? forcedIdx % SQUISHY_COLOURS.length : Math.floor(Math.random() * SQUISHY_COLOURS.length);
+            const theme = SQUISHY_COLOURS[idx];
+            return {
+              category: 'squishy',
+              label: 'SQUISHY',
+              valuePence: 200,
+              r: 22,
+              x,
+              y,
+              vx: 0,
+              vy: 0,
+              rot: (Math.random() - 0.5) * 0.4,
+              vrot: 0,
+              settled: false,
+              inChute: false,
+              theme,
+              themeIdx: idx
+            };
+          }
+          if (category === 'plushie') {
+            const idx = forcedIdx !== undefined ? forcedIdx % PLUSHIE_TYPES.length : Math.floor(Math.random() * PLUSHIE_TYPES.length);
+            const theme = PLUSHIE_TYPES[idx];
+            return {
+              category: 'plushie',
+              label: theme.label,
+              valuePence: theme.valuePence,
+              r: theme.r,
+              x,
+              y,
+              vx: 0,
+              vy: 0,
+              rot: (Math.random() - 0.5) * 0.35,
+              vrot: 0,
+              settled: false,
+              inChute: false,
+              theme
+            };
+          }
+          // Rolled UK polymer banknote
+          const idx = forcedIdx !== undefined ? forcedIdx % NOTE_TYPES.length : Math.floor(Math.random() * NOTE_TYPES.length);
+          const theme = NOTE_TYPES[idx];
+          return {
+            category: 'note',
+            label: theme.label,
+            valuePence: theme.valuePence,
+            r: theme.r,
+            x,
+            y,
+            vx: 0,
+            vy: 0,
+            rot: (Math.random() - 0.5) * 0.55,
+            vrot: 0,
+            settled: false,
+            inChute: false,
+            theme
+          };
+        }
+
+        // Populate 20 prizes heaped naturally across the floor right of the chute
+        function populatePrizePile() {
+          const layout = [
+            // Bottom layer
+            { cat: 'plushie', idx: 0, x: 210, y: 658 },
+            { cat: 'squishy', idx: 0, x: 262, y: 662 },
+            { cat: 'plushie', idx: 1, x: 318, y: 658 },
+            { cat: 'squishy', idx: 1, x: 374, y: 662 },
+            { cat: 'plushie', idx: 2, x: 430, y: 658 },
+            { cat: 'squishy', idx: 2, x: 486, y: 662 },
+            { cat: 'plushie', idx: 3, x: 538, y: 658 },
+
+            // Middle layer
+            { cat: 'squishy', idx: 3, x: 232, y: 612 },
+            { cat: 'note',    idx: 0, x: 288, y: 616 },
+            { cat: 'plushie', idx: 2, x: 344, y: 610 },
+            { cat: 'note',    idx: 1, x: 402, y: 616 },
+            { cat: 'squishy', idx: 0, x: 458, y: 612 },
+            { cat: 'plushie', idx: 0, x: 515, y: 610 },
+
+            // Upper heap layer (inviting targets)
+            { cat: 'plushie', idx: 3, x: 256, y: 564 },
+            { cat: 'squishy', idx: 1, x: 314, y: 568 },
+            { cat: 'note',    idx: 0, x: 372, y: 568 },
+            { cat: 'plushie', idx: 1, x: 430, y: 564 },
+            { cat: 'note',    idx: 2, x: 488, y: 568 },
+            { cat: 'squishy', idx: 2, x: 342, y: 524 },
+            { cat: 'squishy', idx: 3, x: 458, y: 524 }
+          ];
+
+          layout.forEach((item) => {
+            const p = createPrize(item.cat, item.x, item.y, item.idx);
+            p.settled = true;
+            state.prizes.push(p);
+          });
+        }
+
+        function restockPrize(category) {
+          const spawnX = 240 + Math.random() * 290;
+          const p = createPrize(category, spawnX, 150);
+          p.vy = 60;
+          p.settled = false;
+          state.prizes.push(p);
+        }
+
+        // Compute claw tip world position from trolley, cable length, and pendulum swing
+        function getClawTipPos() {
+          const anchorX = state.trolleyX;
+          const anchorY = RAIL_Y + 18;
+          const len = state.cableLen;
+          const tipX = anchorX + Math.sin(state.swingAngle) * len;
+          const tipY = anchorY + Math.cos(state.swingAngle) * len;
+          return { anchorX, anchorY, tipX, tipY };
+        }
+
+        // Trigger claw drop (50p)
+        function triggerDrop() {
+          audio.unlock();
+          if (state.phase !== 'AIM') return;
+          if (margotBalance !== null && margotBalance < 50) {
+            flashInsufficientFunds();
+            return;
+          }
+
+          state.spentPence += 50;
+          if (margotBalance !== null) margotBalance -= 50;
+          toParent({ type: 'spend', amount: 50 });
+          state.currentCycle = payoutDirector.drawCycle();
+          state.phase = 'DESCEND';
+          state.phaseTimer = 0;
+          state.grabbedPrize = null;
+          state.willSlip = false;
+          state.slipMode = null;
+
+          audio.playCoinInsert();
+          updateHUD();
+
+          if (btnDrop) {
+            btnDrop.classList.add('pressed');
+            setTimeout(() => btnDrop.classList.remove('pressed'), 100);
+          }
+        }
+
+        // =========================================================================
+        // 6. INPUT HANDLING (KEYBOARD, MOUSE/TOUCH, WIRED XBOX GAMEPAD)
+        // =========================================================================
+        function bindHoldButton(el, dir) {
+          if (!el) return;
+          const down = (e) => {
+            e.preventDefault();
+            audio.unlock();
+            input[dir] = true;
+            el.classList.add('pressed');
+          };
+          const up = (e) => {
+            e.preventDefault();
+            input[dir] = false;
+            el.classList.remove('pressed');
+          };
+          el.addEventListener('pointerdown', down);
+          el.addEventListener('pointerup', up);
+          el.addEventListener('pointerleave', up);
+          el.addEventListener('pointercancel', up);
+        }
+
+        bindHoldButton(btnLeft, 'left');
+        bindHoldButton(btnRight, 'right');
+
+        if (btnDrop) {
+          btnDrop.addEventListener('click', triggerDrop);
+        }
+
+        window.addEventListener('keydown', (e) => {
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+            audio.unlock();
+            input.left = true;
+          } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+            audio.unlock();
+            input.right = true;
+          } else if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            if (!e.repeat) triggerDrop();
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+          else if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+        });
+
+        function pollXboxGamepad() {
+          let moveAxis = 0;
+          let dropNow = false;
+          let found = false;
+
+          try {
+            const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+            for (let i = 0; i < pads.length; i++) {
+              const gp = pads[i];
+              if (!gp) continue;
+              found = true;
+
+              if (gp.axes && gp.axes.length > 0 && Math.abs(gp.axes[0]) > 0.2) {
+                moveAxis = gp.axes[0];
+              }
+              if (gp.buttons[14] && gp.buttons[14].pressed) moveAxis = -1;
+              if (gp.buttons[15] && gp.buttons[15].pressed) moveAxis = 1;
+
+              const aBtn = gp.buttons[0] && gp.buttons[0].pressed;
+              const rtBtn = gp.buttons[7] && (gp.buttons[7].pressed || gp.buttons[7].value > 0.45);
+              if (aBtn || rtBtn) dropNow = true;
+              break;
+            }
+          } catch (e) {
+            // Gamepad API unavailable
+          }
+
+          if (found !== gpConnected) {
+            gpConnected = found;
+            if (gamepadPill) gamepadPill.classList.toggle('connected', gpConnected);
+            if (gamepadText) gamepadText.textContent = gpConnected ? 'Xbox Gamepad Ready' : 'Xbox';
+          }
+
+          if (dropNow && !gpDropWasPressed) {
+            triggerDrop();
+          }
+          gpDropWasPressed = dropNow;
+
+          return moveAxis;
+        }
+
+        // =========================================================================
+        // 7. NaN-SAFE PHYSICS, CLAW STATE MACHINE & PRIZE PILE DYNAMICS
+        // =========================================================================
+        function updatePrizePile(dt) {
+          // Gravity & movement for unsettled or falling prizes
+          for (let i = state.prizes.length - 1; i >= 0; i--) {
+            const p = state.prizes[i];
+            if (p === state.grabbedPrize) continue;
+
+            if (!p.settled || p.inChute) {
+              p.vy += 680 * dt;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.rot += p.vrot * dt;
+              p.vx *= 0.96;
+              p.vrot *= 0.94;
+
+              // Chute win check
+              if (p.inChute) {
+                if (p.x < CHUTE_LEFT + p.r + 4) {
+                  p.x = CHUTE_LEFT + p.r + 4;
+                  p.vx = Math.abs(p.vx) * 0.4;
+                }
+                if (p.x > CHUTE_RIGHT - p.r - 4) {
+                  p.x = CHUTE_RIGHT - p.r - 4;
+                  p.vx = -Math.abs(p.vx) * 0.4;
+                }
+                if (p.y > FLOOR_Y + 45) {
+                  // Prize won!
+                  state.wonPence += p.valuePence;
+                  state.prizesWon += 1;
+                  if (margotBalance !== null) margotBalance += p.valuePence;
+                  if (p.category === 'squishy') {
+                    toParent({ type: 'win', kind: 'squishy', theme: SQUISHY_THEME_INDEX[p.theme.name], amount: p.valuePence });
+                  } else {
+                    toParent({ type: 'win', kind: p.category, amount: p.valuePence });
+                  }
+                  updateHUD();
+                  audio.playWinFanfare();
+                  const col = p.category === 'note' ? p.theme.accent : (p.category === 'squishy' ? p.theme.fill : '#fde047');
+                  addPopup(CHUTE_DROP_X + 36, CHUTE_WALL_TOP - 10, '+£' + (p.valuePence / 100).toFixed(2) + ' ' + p.label + '!', col);
+                  spawnSparkles(CHUTE_DROP_X, CHUTE_WALL_TOP + 25, col, 28);
+
+                  const catToRestock = p.category;
+                  state.prizes.splice(i, 1);
+                  restockPrize(catToRestock);
+                }
+                continue;
+              }
+
+              // Keep falling prizes inside main cabinet right of chute divider
+              if (p.x < CHUTE_RIGHT + p.r + 6) {
+                p.x = CHUTE_RIGHT + p.r + 6;
+                p.vx = Math.abs(p.vx) * 0.45;
+              } else if (p.x > CAB_RIGHT - p.r - 8) {
+                p.x = CAB_RIGHT - p.r - 8;
+                p.vx = -Math.abs(p.vx) * 0.45;
+              }
+
+              // Floor collision
+              if (p.y > FLOOR_Y - p.r) {
+                p.y = FLOOR_Y - p.r;
+                if (Math.abs(p.vy) < 45) {
+                  p.vy = 0;
+                  p.vx *= 0.6;
+                  if (Math.abs(p.vx) < 8) {
+                    p.vx = 0;
+                    p.vrot = 0;
+                    p.settled = true;
+                  }
+                } else {
+                  p.vy = -p.vy * 0.25;
+                }
+              }
+            }
+          }
+
+          // Gentle circle separation for unsettled prizes so they heap naturally
+          for (let i = 0; i < state.prizes.length; i++) {
+            const a = state.prizes[i];
+            if (a === state.grabbedPrize || a.inChute || a.settled) continue;
+
+            for (let j = 0; j < state.prizes.length; j++) {
+              if (i === j) continue;
+              const b = state.prizes[j];
+              if (b === state.grabbedPrize || b.inChute) continue;
+
+              const dx = a.x - b.x;
+              const dy = a.y - b.y;
+              const dist = Math.hypot(dx, dy);
+              const minDist = (a.r + b.r) * 0.88;
+
+              if (dist < minDist) {
+                const safeDist = dist < 0.001 ? 0.001 : dist;
+                const nx = dist < 0.001 ? (Math.random() - 0.5) : dx / safeDist;
+                const ny = dist < 0.001 ? -1 : dy / safeDist;
+                const overlap = minDist - dist;
+
+                a.x += nx * overlap * 0.8;
+                a.y += ny * overlap * 0.8;
+
+                if (ny < -0.45 && a.vy >= 0) {
+                  a.vy *= 0.2;
+                  a.vx *= 0.7;
+                  if (Math.abs(a.vy) < 16 && Math.abs(a.vx) < 12) {
+                    a.vy = 0;
+                    a.vx = 0;
+                    a.vrot = 0;
+                    a.settled = true;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        function releasePrizeEarly() {
+          if (!state.grabbedPrize) return;
+          const p = state.grabbedPrize;
+          p.settled = false;
+          p.inChute = false;
+          p.vx = (Math.random() - 0.5) * 45 + state.trolleyVx * 0.15;
+          p.vy = 30;
+          p.vrot = (Math.random() - 0.5) * 4;
+          state.grabbedPrize = null;
+          state.willSlip = false;
+          state.prongOpen = 0.55;
+
+          audio.playSlipThud();
+          addPopup(p.x, p.y - 24, 'SLIPPED!', '#fb7185');
+        }
+
+        function update(dt) {
+          state.time += dt;
+          const gpMove = pollXboxGamepad();
+
+          const prevTrolleyX = state.trolleyX;
+          let cableSpeed = 0;
+
+          // --- CLAW STATE MACHINE ---
+          if (state.phase === 'AIM') {
+            let moveDir = 0;
+            if (input.left) moveDir -= 1;
+            if (input.right) moveDir += 1;
+            if (Math.abs(gpMove) > 0.01) moveDir = gpMove;
+
+            const targetVx = moveDir * 225;
+            state.trolleyVx += (targetVx - state.trolleyVx) * Math.min(1, dt * 12);
+            state.trolleyX += state.trolleyVx * dt;
+
+            if (state.trolleyX < TROLLEY_MIN_X) {
+              state.trolleyX = TROLLEY_MIN_X;
+              state.trolleyVx = 0;
+            } else if (state.trolleyX > TROLLEY_MAX_X) {
+              state.trolleyX = TROLLEY_MAX_X;
+              state.trolleyVx = 0;
+            }
+
+            // Slightly open prongs while aiming
+            state.prongOpen += (0.38 - state.prongOpen) * Math.min(1, dt * 8);
+          } else if (state.phase === 'DESCEND') {
+            state.trolleyVx *= 0.85;
+            state.prongOpen += (0.95 - state.prongOpen) * Math.min(1, dt * 10);
+
+            cableSpeed = 235;
+            state.cableLen += cableSpeed * dt;
+
+            const { tipX, tipY } = getClawTipPos();
+            const grabPointY = tipY + 26;
+
+            // Check for prize hit (generous hit radius so it feels fun & fair)
+            let hitPrize = null;
+            let bestDist = Infinity;
+            for (let i = 0; i < state.prizes.length; i++) {
+              const p = state.prizes[i];
+              if (p.inChute) continue;
+              const d = Math.hypot(p.x - tipX, p.y - grabPointY);
+              if (d < p.r + 22 && d < bestDist) {
+                bestDist = d;
+                hitPrize = p;
+              }
+            }
+
+            if (hitPrize || state.cableLen >= CABLE_MAX_LEN || grabPointY >= FLOOR_Y - 12) {
+              if (hitPrize) {
+                state.grabbedPrize = hitPrize;
+                hitPrize.settled = false;
+                const holdFirm = payoutDirector.shouldHoldFirm(hitPrize, state.currentCycle);
+                state.willSlip = !holdFirm;
+                if (state.willSlip) {
+                  // Choose between dramatic mid-lift slip or right-before-chute slip
+                  if (Math.random() < 0.5) {
+                    state.slipMode = 'midlift';
+                    state.slipTriggerY = CABLE_MIN_LEN + (state.cableLen - CABLE_MIN_LEN) * (0.42 + Math.random() * 0.25);
+                  } else {
+                    state.slipMode = 'prechute';
+                    state.slipTriggerX = CHUTE_RIGHT + 36 + Math.random() * 34;
+                  }
+                }
+              }
+              state.phase = 'CLAMP';
+              state.phaseTimer = 0.36;
+              audio.playClampSnap();
+            }
+          } else if (state.phase === 'CLAMP') {
+            state.trolleyVx *= 0.85;
+            state.prongOpen += (0.08 - state.prongOpen) * Math.min(1, dt * 14);
+            state.phaseTimer -= dt;
+            if (state.phaseTimer <= 0) {
+              state.phase = 'ASCEND';
+            }
+          } else if (state.phase === 'ASCEND') {
+            cableSpeed = -210;
+            state.cableLen += cableSpeed * dt;
+
+            if (state.grabbedPrize && state.willSlip && state.slipMode === 'midlift' && state.cableLen <= state.slipTriggerY) {
+              releasePrizeEarly();
+            }
+
+            if (state.cableLen <= CABLE_MIN_LEN) {
+              state.cableLen = CABLE_MIN_LEN;
+              state.phase = 'RETURN';
+            }
+          } else if (state.phase === 'RETURN') {
+            const dx = CHUTE_DROP_X - state.trolleyX;
+            if (Math.abs(dx) > 3) {
+              state.trolleyVx = Math.sign(dx) * Math.min(185, Math.abs(dx) * 5);
+              state.trolleyX += state.trolleyVx * dt;
+
+              if (state.grabbedPrize && state.willSlip && state.slipMode === 'prechute' && state.trolleyX <= state.slipTriggerX) {
+                releasePrizeEarly();
+              }
+            } else {
+              state.trolleyX = CHUTE_DROP_X;
+              state.trolleyVx = 0;
+              state.phase = 'RELEASE';
+              state.phaseTimer = 0.45;
+            }
+          } else if (state.phase === 'RELEASE') {
+            state.prongOpen += (0.95 - state.prongOpen) * Math.min(1, dt * 10);
+            if (state.grabbedPrize) {
+              const p = state.grabbedPrize;
+              p.inChute = true;
+              p.settled = false;
+              p.vx = (Math.random() - 0.5) * 14;
+              p.vy = 25;
+              state.grabbedPrize = null;
+            }
+            state.phaseTimer -= dt;
+            if (state.phaseTimer <= 0) {
+              state.phase = 'RESET';
+            }
+          } else if (state.phase === 'RESET') {
+            state.prongOpen += (0.38 - state.prongOpen) * Math.min(1, dt * 8);
+            const targetX = 320;
+            const dx = targetX - state.trolleyX;
+            if (Math.abs(dx) > 4) {
+              state.trolleyVx = Math.sign(dx) * Math.min(210, Math.abs(dx) * 5);
+              state.trolleyX += state.trolleyVx * dt;
+            } else {
+              state.trolleyX = targetX;
+              state.trolleyVx = 0;
+              state.phase = 'AIM';
+              updateHUD();
+            }
+          }
+
+          // --- PENDULUM SWING PHYSICS ---
+          const trolleyAccel = (state.trolleyX - prevTrolleyX) / Math.max(0.001, dt);
+          const effectiveLen = Math.max(48, state.cableLen);
+          const gravityRestore = -(22 / effectiveLen) * Math.sin(state.swingAngle) * 28;
+          const driveTorque = -(trolleyAccel - state.trolleyVx * 0.85) * 0.012;
+          const weightDamp = state.grabbedPrize ? 0.955 : 0.94;
+
+          state.swingVel += (gravityRestore + driveTorque) * dt;
+          state.swingVel *= Math.pow(weightDamp, dt * 60);
+          state.swingAngle += state.swingVel * dt;
+          state.swingAngle = Math.max(-0.42, Math.min(0.42, state.swingAngle));
+
+          // Lock grabbed prize to claw tip
+          if (state.grabbedPrize) {
+            const { tipX, tipY } = getClawTipPos();
+            state.grabbedPrize.x = tipX;
+            state.grabbedPrize.y = tipY + 28;
+            state.grabbedPrize.rot = state.swingAngle * 0.9;
+          }
+
+          audio.updateMotorHum(state.trolleyVx, cableSpeed);
+          updatePrizePile(dt);
+
+          // Update popups & sparkles
+          for (let i = state.popups.length - 1; i >= 0; i--) {
+            const pop = state.popups[i];
+            pop.y -= 38 * dt;
+            pop.life -= dt;
+            if (pop.life <= 0) state.popups.splice(i, 1);
+          }
+
+          for (let i = state.particles.length - 1; i >= 0; i--) {
+            const pt = state.particles[i];
+            pt.vy += 320 * dt;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.life -= dt;
+            if (pt.life <= 0) state.particles.splice(i, 1);
+          }
+        }
+
+        // =========================================================================
+        // 8. REALISTIC UK SEASIDE ARCADE RENDERING
+        // =========================================================================
+        function drawSquishy(p) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          const r = p.r;
+
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+          ctx.beginPath();
+          ctx.ellipse(2, 4, r * 1.02, r * 0.9, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.32, 2, 0, 0, r * 1.05);
+          grad.addColorStop(0, p.theme.hi);
+          grad.addColorStop(0.45, p.theme.fill);
+          grad.addColorStop(1, p.theme.edge);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Translucent glossy dome highlight
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.56)';
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.34, -r * 0.38, r * 0.32, r * 0.16, -0.55, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cute smiley face
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(-r * 0.3, -r * 0.12, 2.4, 0, Math.PI * 2);
+          ctx.arc(r * 0.3, -r * 0.12, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.1;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, r * 0.05, r * 0.34, 0.2, Math.PI - 0.2);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        function drawPlushie(p) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          const r = p.r;
+          const t = p.theme;
+
+          // Contact shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+          ctx.beginPath();
+          ctx.ellipse(2, 5, r * 1.02, r * 0.88, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ears or tentacles
+          ctx.fillStyle = t.main;
+          if (t.subtype === 'teddy') {
+            ctx.beginPath();
+            ctx.arc(-r * 0.68, -r * 0.65, r * 0.32, 0, Math.PI * 2);
+            ctx.arc(r * 0.68, -r * 0.65, r * 0.32, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (t.subtype === 'bunny') {
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.38, -r * 0.95, r * 0.24, r * 0.56, -0.18, 0, Math.PI * 2);
+            ctx.ellipse(r * 0.38, -r * 0.95, r * 0.24, r * 0.56, 0.18, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (t.subtype === 'octopus') {
+            for (let k = -2; k <= 2; k++) {
+              ctx.beginPath();
+              ctx.arc(k * r * 0.36, r * 0.72, r * 0.24, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Plush body gradient
+          const bodyGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 3, 0, 0, r * 1.1);
+          bodyGrad.addColorStop(0, t.light);
+          bodyGrad.addColorStop(0.6, t.main);
+          bodyGrad.addColorStop(1, '#1e1b2e');
+          ctx.fillStyle = bodyGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Muzzle / Beak
+          ctx.fillStyle = t.belly;
+          if (t.subtype === 'duck') {
+            ctx.beginPath();
+            ctx.ellipse(0, r * 0.18, r * 0.34, r * 0.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.ellipse(0, r * 0.22, r * 0.42, r * 0.32, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Stitched button eyes
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(-r * 0.32, -r * 0.16, 3, 0, Math.PI * 2);
+          ctx.arc(r * 0.32, -r * 0.16, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(-r * 0.35, -r * 0.2, 1.1, 0, Math.PI * 2);
+          ctx.arc(r * 0.29, -r * 0.2, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        function drawRolledNote(p) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          const t = p.theme;
+          const w = 54;
+          const h = 24;
+
+          // Contact shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+          drawRoundedRect(ctx, -w / 2 + 2, -h / 2 + 4, w, h, 8);
+          ctx.fill();
+
+          // Cylindrical rolled banknote body
+          const rollGrad = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+          rollGrad.addColorStop(0, t.accent);
+          rollGrad.addColorStop(0.28, t.fill);
+          rollGrad.addColorStop(0.78, t.dark);
+          rollGrad.addColorStop(1, '#090d12');
+          ctx.fillStyle = rollGrad;
+          drawRoundedRect(ctx, -w / 2, -h / 2, w, h, 8);
+          ctx.fill();
+
+          // Spiral end-cap on right side
+          ctx.fillStyle = t.accent;
+          ctx.beginPath();
+          ctx.ellipse(w / 2 - 4, 0, 4.5, h / 2 - 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = t.dark;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          // Red rubber band around middle
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(-4, -h / 2 - 0.5, 8, h + 1);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+          ctx.fillRect(-3, -h / 2 + 2, 6, 4);
+
+          // Crisp £5 / £10 / £20 marking
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(t.short, -w / 2 + 5, 1);
+
+          ctx.restore();
+        }
+
+        function drawClaw() {
+          const { anchorX, anchorY, tipX, tipY } = getClawTipPos();
+
+          // 1. Horizontal brushed steel rail
+          const railGrad = ctx.createLinearGradient(0, RAIL_Y - 6, 0, RAIL_Y + 8);
+          railGrad.addColorStop(0, '#cbd5e1');
+          railGrad.addColorStop(0.5, '#64748b');
+          railGrad.addColorStop(1, '#1e293b');
+          ctx.fillStyle = railGrad;
+          ctx.fillRect(CAB_LEFT, RAIL_Y - 5, CAB_RIGHT - CAB_LEFT, 12);
+
+          // 2. Taut steel cable
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(anchorX, anchorY);
+          ctx.lineTo(tipX, tipY);
+          ctx.stroke();
+
+          // 3. Rolling trolley carriage & pulley wheel
+          ctx.fillStyle = '#1e293b';
+          drawRoundedRect(ctx, anchorX - 24, RAIL_Y - 12, 48, 28, 6);
+          ctx.fill();
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.arc(anchorX, RAIL_Y + 2, 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 4. Articulated 3-pronged chrome claw
+          ctx.save();
+          ctx.translate(tipX, tipY);
+          ctx.rotate(state.swingAngle);
+
+          const openRad = 0.22 + state.prongOpen * 0.62;
+
+          // Back centre prong (slightly darker for 3D depth)
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, 6);
+          ctx.lineTo(0, 24);
+          ctx.lineTo(0, 36);
+          ctx.stroke();
+
+          // Left & right curved chrome prongs
+          [-1, 1].forEach((side) => {
+            ctx.save();
+            ctx.rotate(side * openRad);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 4);
+            ctx.lineTo(side * 22, 22);
+            ctx.lineTo(side * 10, 42);
+            ctx.stroke();
+
+            // Specular highlight on prong
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(side * 2, 6);
+            ctx.lineTo(side * 20, 22);
+            ctx.stroke();
+            ctx.restore();
+          });
+
+          // Chrome claw hub & pivot rivet
+          const hubGrad = ctx.createLinearGradient(-12, -8, 12, 10);
+          hubGrad.addColorStop(0, '#f8fafc');
+          hubGrad.addColorStop(0.5, '#94a3b8');
+          hubGrad.addColorStop(1, '#334155');
+          ctx.fillStyle = hubGrad;
+          drawRoundedRect(ctx, -12, -6, 24, 16, 5);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(0, 2, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        function render() {
+          ctx.clearRect(0, 0, W, H);
+
+          // 1. Cabinet dark background & perforated backplate
+          ctx.fillStyle = '#0b1014';
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(backplateCanvas, CAB_LEFT, RAIL_Y - 10);
+
+          // 2. Internal LED tube lighting strips (left warm teal, right cool cyan)
+          const leftLed = ctx.createLinearGradient(CAB_LEFT, 0, CAB_LEFT + 28, 0);
+          leftLed.addColorStop(0, 'rgba(45, 212, 191, 0.35)');
+          leftLed.addColorStop(1, 'rgba(45, 212, 191, 0)');
+          ctx.fillStyle = leftLed;
+          ctx.fillRect(CAB_LEFT, RAIL_Y, 28, FLOOR_Y - RAIL_Y);
+
+          const rightLed = ctx.createLinearGradient(CAB_RIGHT, 0, CAB_RIGHT - 28, 0);
+          rightLed.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+          rightLed.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = rightLed;
+          ctx.fillRect(CAB_RIGHT - 28, RAIL_Y, 28, FLOOR_Y - RAIL_Y);
+
+          // 3. Floor deck
+          const floorGrad = ctx.createLinearGradient(0, FLOOR_Y - 8, 0, H);
+          floorGrad.addColorStop(0, '#1e293b');
+          floorGrad.addColorStop(1, '#090e14');
+          ctx.fillStyle = floorGrad;
+          ctx.fillRect(CHUTE_RIGHT, FLOOR_Y - 4, CAB_RIGHT - CHUTE_RIGHT, H - FLOOR_Y + 4);
+
+          // 4. Prize Chute dark interior
+          const chuteGrad = ctx.createLinearGradient(0, CHUTE_WALL_TOP, 0, H);
+          chuteGrad.addColorStop(0, '#070b0f');
+          chuteGrad.addColorStop(1, '#020406');
+          ctx.fillStyle = chuteGrad;
+          ctx.fillRect(CHUTE_LEFT, CHUTE_WALL_TOP, CHUTE_RIGHT - CHUTE_LEFT, H - CHUTE_WALL_TOP);
+
+          // 5. Render settled & moving prizes (draw grabbed prize on top)
+          for (let i = 0; i < state.prizes.length; i++) {
+            const p = state.prizes[i];
+            if (p === state.grabbedPrize) continue;
+            if (p.category === 'squishy') drawSquishy(p);
+            else if (p.category === 'plushie') drawPlushie(p);
+            else drawRolledNote(p);
+          }
+
+          if (state.grabbedPrize) {
+            const p = state.grabbedPrize;
+            if (p.category === 'squishy') drawSquishy(p);
+            else if (p.category === 'plushie') drawPlushie(p);
+            else drawRolledNote(p);
+          }
+
+          // 6. Mechanical gantry & 3-pronged chrome claw
+          drawClaw();
+
+          // 7. Clear Acrylic Prize Chute divider & glowing "PRIZE CHUTE" sign
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.14)';
+          ctx.fillRect(CHUTE_LEFT, CHUTE_WALL_TOP, CHUTE_RIGHT - CHUTE_LEFT, FLOOR_Y - CHUTE_WALL_TOP);
+
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(CHUTE_RIGHT, CHUTE_WALL_TOP);
+          ctx.lineTo(CHUTE_RIGHT, FLOOR_Y);
+          ctx.stroke();
+
+          // Glowing PRIZE CHUTE badge
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          drawRoundedRect(ctx, CHUTE_LEFT + 14, CHUTE_WALL_TOP + 66, CHUTE_RIGHT - CHUTE_LEFT - 28, 36, 7);
+          ctx.fill();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = '800 12px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('PRIZE CHUTE', CHUTE_DROP_X, CHUTE_WALL_TOP + 84);
+
+          // 8. Brushed teal/slate side cabinet trim & top valance
+          ctx.fillStyle = '#0e2426';
+          ctx.fillRect(0, 0, CAB_LEFT, H);
+          ctx.fillRect(CAB_RIGHT, 0, W - CAB_RIGHT, H);
+          ctx.fillRect(0, 0, W, RAIL_Y - 12);
+
+          // Top valance title accent
+          ctx.fillStyle = '#99f6e4';
+          ctx.font = '900 16px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('SEASIDE CLAW • 50p PER PLAY', W / 2, 23);
+
+          // 9. Sparkle particles & floating win/slip pop-ups
+          for (let i = 0; i < state.particles.length; i++) {
+            const pt = state.particles[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+            ctx.fillStyle = pt.colour;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          for (let i = 0; i < state.popups.length; i++) {
+            const pop = state.popups[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, (pop.life / pop.maxLife) * 1.4));
+            ctx.font = '900 21px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+            ctx.strokeText(pop.text, pop.x, pop.y);
+            ctx.fillStyle = pop.colour;
+            ctx.fillText(pop.text, pop.x, pop.y);
+            ctx.restore();
+          }
+
+          // 10. Subtle diagonal cabinet glass reflection
+          ctx.save();
+          const glassGrad = ctx.createLinearGradient(0, 0, W * 0.85, H * 0.65);
+          glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.055)');
+          glassGrad.addColorStop(0.28, 'rgba(255, 255, 255, 0.015)');
+          glassGrad.addColorStop(0.32, 'rgba(255, 255, 255, 0)');
+          glassGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = glassGrad;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+
+        // =========================================================================
+        // 9. INITIALISE & START 60FPS LOOP
+        // =========================================================================
+        populatePrizePile();
+        updateHUD();
+        render();
+
+        let lastTime = performance.now();
+        function loop(now) {
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+          update(dt);
+          render();
+          requestAnimationFrame(loop);
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGame);
+      } else {
+        initGame();
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -2764,7 +2764,8 @@
     arcade.box(0.1, 0.5, arcade.D - 1, -arcade.W / 2 + 0.3, 0.3, arcade.D / 2, arcadeNeonCyan, { castShadow: false });
     arcade.box(0.1, 0.5, arcade.D - 1, arcade.W / 2 - 0.3, 0.3, arcade.D / 2, arcadeNeonPink, { castShadow: false });
     // A row of plain decorative cabinets along the back wall, just for atmosphere
-    [-11, -5.5, 5.5, 11].forEach((lx, i) => {
+    // (one slot is left free for the real claw machine, built further down)
+    [-11, -5.5, 5.5].forEach((lx, i) => {
       const glowMat = i % 2 ? arcadeNeonCyan : arcadeNeonPink;
       arcade.box(1.8, 2.6, 1.3, lx, 1.3, arcade.D - 1.4, M(0x16102a), { solid: true });
       arcade.box(1.2, 1.1, 0.1, lx, 1.9, arcade.D - 0.76, glowMat, { castShadow: false });
@@ -2784,6 +2785,21 @@
     arcade.box(2.4, 0.5, 1.8, 0, 3.95, ARCADE_MACHINE_Z, arcadeNeonPink, { castShadow: false });         // glowing marquee
     const machineSign = makeSignBoard(["PENNY", "FALLS"], 2.4, 1.1, "#120a24", "#ffd21f", 48, ARCADE_MACHINE.x, 4.0, arcade.zf(ARCADE_MACHINE_Z - 0.9), false);
     colliders.push({ minX: ARCADE_MACHINE.x - 1.3, maxX: ARCADE_MACHINE.x + 1.3, minY: 0, maxY: 4.4, minZ: Math.min(arcade.zf(ARCADE_MACHINE_Z - 1), arcade.zf(ARCADE_MACHINE_Z + 1)), maxZ: Math.max(arcade.zf(ARCADE_MACHINE_Z - 1), arcade.zf(ARCADE_MACHINE_Z + 1)), active: true });
+
+    // Machine two: a seaside-themed claw machine, on the same back wall as Penny
+    // Falls, in the slot freed up from the decorative cabinets above. More
+    // machines can go in the remaining free slots along this wall later.
+    const CLAW_MACHINE_LX = 11;
+    const CLAW_MACHINE = { x: ARCADE_X + CLAW_MACHINE_LX, z: arcade.zf(ARCADE_MACHINE_Z) };
+    CLAW_MACHINE.frontX = CLAW_MACHINE.x;
+    CLAW_MACHINE.frontZ = arcade.zf(ARCADE_MACHINE_Z - 2.6);
+    arcade.box(2.6, 0.5, 2.0, CLAW_MACHINE_LX, 0.25, ARCADE_MACHINE_Z, M(0x0a1a2a), { solid: true });                 // plinth
+    arcade.box(2.3, 3.3, 1.7, CLAW_MACHINE_LX, 2.15, ARCADE_MACHINE_Z, M(0x0e2a40), { solid: true });                  // cabinet body
+    arcade.box(1.9, 1.5, 0.1, CLAW_MACHINE_LX, 2.7, ARCADE_MACHINE_Z - 0.88, M(0x07131f, 0.4), { castShadow: false }); // dark glass front
+    arcade.box(1.6, 0.9, 0.14, CLAW_MACHINE_LX, 2.55, ARCADE_MACHINE_Z - 0.92, M(0xc9f3ff, 0.3), { castShadow: false }).material.emissive = new THREE.Color(0x8ff0ff);
+    arcade.box(2.4, 0.5, 1.8, CLAW_MACHINE_LX, 3.95, ARCADE_MACHINE_Z, arcadeNeonCyan, { castShadow: false });        // glowing marquee
+    makeSignBoard(["CLAW", "GRAB!"], 2.4, 1.1, "#061824", "#5ff0ff", 48, CLAW_MACHINE.x, 4.0, arcade.zf(ARCADE_MACHINE_Z - 0.9), false);
+    colliders.push({ minX: CLAW_MACHINE.x - 1.3, maxX: CLAW_MACHINE.x + 1.3, minY: 0, maxY: 4.4, minZ: Math.min(arcade.zf(ARCADE_MACHINE_Z - 1), arcade.zf(ARCADE_MACHINE_Z + 1)), maxZ: Math.max(arcade.zf(ARCADE_MACHINE_Z - 1), arcade.zf(ARCADE_MACHINE_Z + 1)), active: true });
 
     // Simple shiny coin prop, shared by the Obby's prize pile and Squishie Rain
     const rainCoinGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.1, 14);
@@ -8334,7 +8350,9 @@
     }
     window.addEventListener("message", (e) => {
       const d = e.data;
-      if (!d || d.source !== "pennyFalls" || !arcadeOpen || !arcadeFrame || e.source !== arcadeFrame.contentWindow) return;
+      // Both arcade machines (Penny Falls and the Seaside Claw Machine) share this
+      // one bridge, since only one is ever open in the iframe at a time.
+      if (!d || (d.source !== "pennyFalls" && d.source !== "seasideClaw") || !arcadeOpen || !arcadeFrame || e.source !== arcadeFrame.contentWindow) return;
       if (d.type === "ready") sendArcadeBalance();
       else if (d.type === "spend") {
         coins = Math.max(0, coins - (Number(d.amount) || 0));
@@ -8351,7 +8369,7 @@
         }
       }
     });
-    function openArcade() {
+    function openArcade(src, title) {
       closeShop();
       toggleBag(false);
       if (wardrobeOpen) toggleWardrobe(false);
@@ -8360,7 +8378,8 @@
       releaseControls(); // the iframe is about to take the keyboard/mouse focus
       arcadeOpen = true;
       arcadePanel.style.display = "block";
-      arcadeFrame.src = "arcade/penny-falls.html";
+      arcadeFrame.title = title || "Penny Falls";
+      arcadeFrame.src = src || "arcade/penny-falls.html";
     }
     function closeArcade() {
       if (!arcadeOpen) return;
@@ -9837,11 +9856,13 @@
       if (cuddles.visible) consider({ type: "cuddles" }, d2(CUDDLES.x, CUDDLES.z + 1.2), 3.2);
       if (delivery) consider({ type: "courier" }, d2(courier.group.position.x, courier.group.position.z), 3.2);
       consider({ type: "arcade" }, d2(ARCADE_MACHINE.frontX, ARCADE_MACHINE.frontZ), 3.6);
+      consider({ type: "clawmachine" }, d2(CLAW_MACHINE.frontX, CLAW_MACHINE.frontZ), 3.6);
       consider({ type: "spinwheel" }, d2(SPIN_SPOT.x, SPIN_SPOT.z), 3.2);
       if (nearPlane()) consider({ type: "plane" }, d2(plane.position.x, plane.position.z), 7);
     }
     function extrasPrompt(type, key) {
       if (type === "arcade") return "Press " + key + " to play Penny Falls (50p a go)";
+      if (type === "clawmachine") return "Press " + key + " to play the Seaside Claw Machine (50p a go)";
       if (type === "spinwheel") return social.spinDay === dayCount ? "Come back tomorrow for another free spin!" : "Press " + key + " to spin the Daily Prize Wheel";
       if (type === "plane") return "Press " + key + " to fly the plane";
       if (type === "parcel") return "Press " + key + " to open your parcel";
@@ -10781,7 +10802,8 @@
       else if (target.type === "cabinet") openCabinet(target.cab);
       else if (target.type === "scootoff") stopScooter();
       else if (target.type === "scooter") startScooter();
-      else if (target.type === "arcade") openArcade();
+      else if (target.type === "arcade") openArcade("arcade/penny-falls.html", "Penny Falls");
+      else if (target.type === "clawmachine") openArcade("arcade/seaside-claw-machine.html", "Seaside Claw Machine");
       else if (target.type === "spinwheel") spinWheelInteract();
       else if (target.type === "parcel") openParcel();
       else if (target.type === "cuddles") askAutograph();
@@ -10843,7 +10865,7 @@
         case "lesson": return schoolPrompt("lesson", key);
         case "jailbunk": case "jailfine": case "jailbail": return jailPrompt(target.type, key);
         case "scootoff": return "Press " + key + " to hop off your scooter";
-        case "parcel": case "scooter": case "cuddles": case "courier": case "arcade": case "spinwheel": return extrasPrompt(target.type, key);
+        case "parcel": case "scooter": case "cuddles": case "courier": case "arcade": case "clawmachine": case "spinwheel": return extrasPrompt(target.type, key);
         case "schooldoor": return schoolPrompt("schooldoor", key);
         case "gig": return !isConcertDay() ? "The stage is closed today"
           : storyGigPrompt(key) ? storyGigPrompt(key)
