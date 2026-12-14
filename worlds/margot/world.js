@@ -1670,6 +1670,18 @@
     colliders.push(carCollider);
     const speedoEl = document.getElementById("speedo");
     const speedValEl = document.getElementById("speedVal");
+    // GTA-style wanted stars: fill one per speeding strike (5 strikes = jailed)
+    const wantedStarsEl = document.getElementById("wantedStars");
+    function renderWantedStars() {
+      const n = Math.max(0, Math.min(5, social.speedStrikes || 0));
+      wantedStarsEl.innerHTML = "";
+      for (let i = 0; i < 5; i++) {
+        const s = document.createElement("span");
+        s.className = "wstar" + (i < n ? " on" : "");
+        s.textContent = "★";
+        wantedStarsEl.appendChild(s);
+      }
+    }
 
     function resetCar() {
       car.position.set(CAR_SPAWN.x, 0, CAR_SPAWN.z);
@@ -4770,6 +4782,7 @@
         social.jailDay = Math.max(0, Math.floor(Number(data.social.jailDay) || 0));
         social.jailWhy = data.social.jailWhy === "swear" ? "swear" : "speed";
         social.jailRoll = Math.max(0, Math.floor(Number(data.social.jailRoll) || 0));
+        social.speedStrikes = Math.max(0, Math.min(4, Math.floor(Number(data.social.speedStrikes) || 0)));
         const pr = data.social.prisoner;
         social.prisoner = pr && PRISONERS[pr.id] ? { id: pr.id, day: Number(pr.day) || 0 } : null;
         social.snackDay = data.social.snackDay || {};
@@ -4816,6 +4829,7 @@
       dog.position.set(player.position.x + 1.6, 0, player.position.z + 1.0);
       renderHotbar();
       renderBag();
+      renderWantedStars();
       toast(isNewSlot ? "Here we go, " + currentSlotName + "!" : "Welcome back! Game loaded");
       return true;
     }
@@ -8392,6 +8406,7 @@
     social.jailWhy = "";
     social.prisoner = null;        // { id, day } the neighbour in the cell today, if any
     social.jailRoll = 0;           // the last day the morning roll was made
+    social.speedStrikes = 0;       // 0-4 warning strikes for speeding; the 5th sends her to the cell
     social.snackDay = {};
     let jailFx = null;             // the moment of being caught: flashes, whistle, then off to the cell
     let jailCookieAt = -1;
@@ -8477,6 +8492,16 @@
       jailWhistle();
       if (why === "speed") toast("PEEP! Speed camera: " + mph + " mph in a " + (limit || 20) + " zone", 3200);
       else toast("PEEP! Rude words are against the law on this street", 3200);
+    }
+    // A speeding strike that isn't the 5th yet: a telling-off, but she stays free.
+    function speedWarning(mph, limit, strikes) {
+      const left = 5 - strikes;
+      const line = "Oi! " + mph + " in a " + (limit || 20) + " zone! That's strike " + strikes + " of 5 — "
+        + left + " more and it's the cell for you!";
+      npcSay(fatDaddy, line, 6);
+      logChat("Fat Daddy", line);
+      toast("Speeding strike " + strikes + "/5! " + left + " more and you're nicked.", 4200);
+      saveGame(true);
     }
     function jailLockUp(why, mph, limit) {
       if (scooting) stopScooter();
@@ -8692,7 +8717,19 @@
           const fx = jailFx;
           jailFx = null;
           camLamps.forEach((lamp) => { lamp.material.emissiveIntensity = 0; });
-          jailLockUp(fx.why, fx.mph, fx.limit);
+          if (fx.why === "speed") {
+            social.speedStrikes = (social.speedStrikes || 0) + 1;
+            if (social.speedStrikes >= 5) {
+              social.speedStrikes = 0;
+              renderWantedStars();
+              jailLockUp(fx.why, fx.mph, fx.limit);
+            } else {
+              renderWantedStars();
+              speedWarning(fx.mph, fx.limit, social.speedStrikes);
+            }
+          } else {
+            jailLockUp(fx.why, fx.mph, fx.limit);
+          }
         }
       }
 

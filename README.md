@@ -107,11 +107,17 @@ in new spots.
 The car is a bit quicker now too, and the speed trap has been split into
 two separate, easier zones spread along the road instead of one strict
 20mph zone: a 40mph zone nearer the café, then a 50mph zone further up
-towards the school. Each has just one sign and its own camera — go over
-the limit as you pass either camera and it's still a day in the cell, but
-there's much more room to drive normally without getting caught. The
-speedometer (top of the screen while driving) still shows your current
-mph the whole time.
+towards the school. Each has just one sign and its own camera. The
+speedometer (top of the screen while driving) shows your current mph the
+whole time.
+
+Getting caught speeding no longer sends you straight to the cell. Fat
+Daddy gives you five strikes first, GTA-style: a row of stars under the
+speedometer fills up by one star each time a camera catches you over the
+limit, with a telling-off toast and a warning line from Fat Daddy each
+time. Only the 5th strike actually locks you up — and once you've served
+your time (or paid the fine), the strikes reset back to zero. Rude words
+are unrelated and still send you straight to the cell as before.
 
 ## Adding a second world (e.g. for your son)
 

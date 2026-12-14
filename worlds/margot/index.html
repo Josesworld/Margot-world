@@ -178,6 +178,19 @@
       color: #ffffff;
       margin-right: 4px;
     }
+    #wantedStars {
+      margin-top: 4px;
+      text-align: center;
+      letter-spacing: 2px;
+    }
+    .wstar {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.22);
+    }
+    .wstar.on {
+      color: #ffcf40;
+      text-shadow: 0 0 5px rgba(255, 170, 20, 0.85);
+    }
     #statusTag {
       position: fixed;
       top: 54px;
@@ -740,7 +753,10 @@
     </div>
   </div>
   <div id="fade"></div>
-  <div id="speedo"><span id="speedVal">0</span> mph</div>
+  <div id="speedo">
+    <div><span id="speedVal">0</span> mph</div>
+    <div id="wantedStars"></div>
+  </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
