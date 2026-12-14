@@ -9703,6 +9703,8 @@
       townEvent = { kind: "rain", t: 0, duration: 16, drops };
       toast("🪙 Squishie Rain! Run under the falling coins!", 3200);
     }
+    const COIN_MAGNET_RANGE = 6.5; // once this close, a coin starts drifting toward Margot
+    const COIN_COLLECT_RANGE = 1.1;
     function updateSquishieRain(dt) {
       townEvent.drops.forEach((d) => {
         if (d.collected) return;
@@ -9711,7 +9713,16 @@
           d.m.position.y = Math.max(0.3, d.m.position.y + d.vy * dt);
           d.m.rotation.z += dt * 5;
         }
-        if (Math.hypot(player.position.x - d.m.position.x, player.position.z - d.m.position.z) < 2.3) {
+        const dist = Math.hypot(player.position.x - d.m.position.x, player.position.z - d.m.position.z);
+        if (dist < COIN_MAGNET_RANGE) {
+          // Magnetic pull: the closer Margot gets, the faster it zips toward her,
+          // so it feels like it's being drawn in rather than needing to be stood on.
+          const pull = Math.min(1, dt * (9 + (COIN_MAGNET_RANGE - dist) * 2.2));
+          d.m.position.x += (player.position.x - d.m.position.x) * pull;
+          d.m.position.z += (player.position.z - d.m.position.z) * pull;
+          d.m.position.y += (1.1 - d.m.position.y) * Math.min(1, dt * 6);
+        }
+        if (dist < COIN_COLLECT_RANGE) {
           d.collected = true;
           d.m.visible = false;
           coins += 10;
