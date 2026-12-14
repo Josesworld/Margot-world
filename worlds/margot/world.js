@@ -2767,13 +2767,15 @@
     const rainCoinMat = new THREE.MeshStandardMaterial({ color: 0xffd21f, metalness: 0.6, roughness: 0.3, emissive: 0x7a5a00, emissiveIntensity: 0.3 });
 
     // ---- The Obby: a little jump course behind the Arcade, with a prize at the top ----
+    // Shorter hops, bigger platforms, a gentler climb per step - easier to land
+    // on cleanly than the original, tighter layout.
     const OBBY_PLATFORMS = [
-      { x: 350, z: -14, w: 6, d: 6, h: 1.2 },
-      { x: 356, z: -21, w: 4, d: 4, h: 2.7 },
-      { x: 344, z: -28, w: 4, d: 4, h: 4.2 },
-      { x: 356, z: -35, w: 4, d: 4, h: 5.7 },
-      { x: 344, z: -42, w: 4, d: 4, h: 7.2 },
-      { x: 350, z: -49, w: 7, d: 7, h: 8.7 }
+      { x: 350, z: -13, w: 7, d: 7, h: 1.0 },
+      { x: 353, z: -20, w: 6, d: 6, h: 2.0 },
+      { x: 347, z: -27, w: 6, d: 6, h: 3.0 },
+      { x: 353, z: -34, w: 6, d: 6, h: 4.0 },
+      { x: 347, z: -41, w: 6, d: 6, h: 5.0 },
+      { x: 350, z: -48, w: 8, d: 8, h: 6.0 }
     ];
     const OBBY_COLOURS = [0xff6fa8, 0xffd23f, 0x4fd2ff, 0x7cff6a, 0xb24fff, 0xffa94f];
     OBBY_PLATFORMS.forEach((p, i) => {
