@@ -22,8 +22,27 @@ server/
 ## Playing solo
 
 Just open `worlds/margot/index.html` in a browser (double-click it, or drag
-it in). Nothing about single-player play has changed — it autosaves exactly
-as before.
+it in). You'll land on a title screen first — pick a save slot to play.
+
+## Save slots
+
+There's a title screen now, shown every time the game is opened. It lists 4
+save slots:
+
+- An **empty slot** has a name box and a "Start New Game" button — type a
+  name (e.g. a sibling's name, or a second save for Margot herself) and
+  start fresh. Each slot is a completely separate save: its own coins,
+  inventory, day/time, friendships, everything.
+- An **occupied slot** shows the name it was given plus a quick summary
+  (day, time, Girlblox), with **Play** and **Delete** buttons. Delete asks
+  you to click twice ("Really delete?") before it actually erases that
+  slot, so it's hard to do by accident.
+
+The game still autosaves itself to whichever slot you're playing (on pause,
+and periodically), and the "New Game" button inside the in-game pause menu
+still erases progress the same way as before — it just now erases the
+current slot specifically and drops you back on the title screen, rather
+than wiping the only save there used to be.
 
 ## Playing across two PCs on your home network
 

@@ -550,9 +550,77 @@
       z-index: 10;
       pointer-events: none;
     }
+    #titleScreen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 28%, #3a2a4a 0%, #0a0a12 72%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+    }
+    .titleBox {
+      width: 440px;
+      max-width: 92vw;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: rgba(24, 24, 30, 0.94);
+      border: 1px solid rgba(255, 192, 203, 0.5);
+      border-radius: 16px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    }
+    .titleHeading {
+      font-size: 27px;
+      font-weight: 800;
+      color: #ffd1e3;
+      text-align: center;
+    }
+    .titleSub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.65);
+      text-align: center;
+      margin-top: -10px;
+    }
+    .slotRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .slotInfo { flex: 1; min-width: 0; }
+    .slotName { font-size: 15px; font-weight: 700; color: #ffffff; }
+    .slotMeta { font-size: 12px; color: rgba(255, 255, 255, 0.6); margin-top: 2px; }
+    .slotNameInput {
+      width: 100%;
+      margin-top: 6px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 192, 203, 0.4);
+      border-radius: 6px;
+      padding: 7px 9px;
+      color: #ffffff;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+    .slotBtns { display: flex; gap: 6px; flex-shrink: 0; }
+    .slotBtns .btn { padding: 9px 13px; font-size: 12px; white-space: nowrap; }
   </style>
 </head>
 <body>
+  <div id="titleScreen">
+    <div class="titleBox">
+      <div class="titleHeading">Margot's World</div>
+      <div class="titleSub">Pick a save to play, or start a new one</div>
+      <div id="slotList"></div>
+    </div>
+  </div>
   <div id="hud">
     <button class="btn" id="timeBtn">Skip to Night</button>
     <button class="btn" id="resetBtn">Reset Character</button>

@@ -1298,6 +1298,7 @@
 
     window.addEventListener("keydown", (e) => {
       if (document.activeElement === chatInput) return;
+      if (titleScreenEl.style.display !== "none") return;
       if (e.code === "Enter" || e.code === "NumpadEnter") {
         e.preventDefault();
         setPaused(!paused);
@@ -4684,7 +4685,11 @@
     bagBtn.addEventListener("click", () => toggleBag());
 
     // ---- Saving, loading and pausing ----
-    const SAVE_KEY = "neighbourhoodSave_v1";
+    // Multiple save slots, picked from the title screen before play starts.
+    const SAVE_SLOTS = 4;
+    function slotKey(n) { return "neighbourhoodSave_v1_slot" + n; }
+    let currentSlot = null;
+    let currentSlotName = "Player";
     const toastEl = document.getElementById("toast");
     let toastTimer = null;
     function toast(text, ms) {
@@ -4694,9 +4699,11 @@
       toastTimer = setTimeout(() => (toastEl.style.opacity = "0"), ms || 1800);
     }
     function saveGame(quiet) {
+      if (!currentSlot) return false;
       const out = sitting ? { x: sitting.x, z: sitting.z + 1.4 } : driving ? carOffset(-3.3, -0.6) : player.position;
       const data = {
         v: 1,
+        name: currentSlotName,
         px: out.x, pz: out.z, yaw: camYaw,
         hour: dayHour, day: dayCount,
         girlblox: coins,
@@ -4713,7 +4720,7 @@
         placed: placed.map((q) => ({ id: q.id, x: q.x, z: q.z, rot: q.rot, on: q.on }))
       };
       try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        localStorage.setItem(slotKey(currentSlot), JSON.stringify(data));
         if (!quiet) toast("Game saved");
         return true;
       } catch (err) {
@@ -4722,13 +4729,15 @@
       }
     }
     function loadGame() {
+      if (!currentSlot) return false;
       let data = null;
       try {
-        data = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+        data = JSON.parse(localStorage.getItem(slotKey(currentSlot)) || "null");
       } catch (err) {
         data = null;
       }
       if (!data || data.v !== 1) return false;
+      currentSlotName = data.name || currentSlotName;
       player.position.set(Number(data.px) || 0, 0, Number(data.pz) || 10.5);
       camYaw = Number(data.yaw) || 0;
       dayHour = Math.max(0, Math.min(23.99, Number(data.hour) || 9));
@@ -4807,14 +4816,101 @@
       dog.position.set(player.position.x + 1.6, 0, player.position.z + 1.0);
       renderHotbar();
       renderBag();
-      toast("Welcome back! Game loaded");
+      toast(isNewSlot ? "Here we go, " + currentSlotName + "!" : "Welcome back! Game loaded");
       return true;
     }
+
+    // ---- Title screen: pick a save slot, add a name, or delete a save ----
+    const titleScreenEl = document.getElementById("titleScreen");
+    const slotListEl = document.getElementById("slotList");
+    let isNewSlot = false;
+    function readSlotSummary(n) {
+      try {
+        const raw = localStorage.getItem(slotKey(n));
+        if (!raw) return null;
+        const d = JSON.parse(raw);
+        if (!d || d.v !== 1) return null;
+        return {
+          name: String(d.name || "Player").slice(0, 20),
+          day: Math.max(1, Math.floor(Number(d.day) || 1)),
+          hour: Number(d.hour) || 9,
+          coins: Math.max(0, Math.floor(Number(d.girlblox) || 0))
+        };
+      } catch (err) {
+        return null;
+      }
+    }
+    function fmtSlotHour(h) {
+      const hr = Math.floor(h) % 24;
+      const ap = hr >= 12 ? "pm" : "am";
+      const hr12 = ((hr + 11) % 12) + 1;
+      const mins = Math.round((h - Math.floor(h)) * 60);
+      return hr12 + ":" + (mins < 10 ? "0" : "") + mins + ap;
+    }
+    function startSlot(n, nameForNew) {
+      currentSlot = n;
+      const existing = readSlotSummary(n);
+      isNewSlot = !existing;
+      if (existing) {
+        currentSlotName = existing.name;
+      } else {
+        currentSlotName = String(nameForNew || "").trim().slice(0, 20) || "Player " + n;
+        try {
+          localStorage.setItem(slotKey(n), JSON.stringify({ v: 1, name: currentSlotName, day: 1, hour: 9, girlblox: 0 }));
+        } catch (err) {}
+      }
+      titleScreenEl.style.display = "none";
+      loadGame();
+      setPaused(false);
+    }
+    function renderTitleScreen() {
+      slotListEl.innerHTML = "";
+      for (let n = 1; n <= SAVE_SLOTS; n++) {
+        const sum = readSlotSummary(n);
+        const row = document.createElement("div");
+        row.className = "slotRow";
+        if (sum) {
+          row.innerHTML =
+            '<div class="slotInfo"><div class="slotName"></div>' +
+            '<div class="slotMeta">Day ' + sum.day + ' &middot; ' + fmtSlotHour(sum.hour) + ' &middot; ' + sum.coins + ' Girlblox</div></div>' +
+            '<div class="slotBtns"><button class="btn slotPlay">Play</button><button class="btn slotDelete">Delete</button></div>';
+          row.querySelector(".slotName").textContent = sum.name;
+          row.querySelector(".slotPlay").addEventListener("click", () => startSlot(n));
+          const delBtn = row.querySelector(".slotDelete");
+          delBtn.addEventListener("click", () => {
+            if (delBtn.dataset.armed === "1") {
+              try { localStorage.removeItem(slotKey(n)); } catch (err) {}
+              renderTitleScreen();
+            } else {
+              delBtn.dataset.armed = "1";
+              delBtn.textContent = "Really delete?";
+              setTimeout(() => {
+                if (delBtn.dataset.armed === "1") { delBtn.dataset.armed = "0"; delBtn.textContent = "Delete"; }
+              }, 3000);
+            }
+          });
+        } else {
+          row.innerHTML =
+            '<div class="slotInfo"><div class="slotName">Slot ' + n + ' &middot; Empty</div>' +
+            '<input class="slotNameInput" type="text" maxlength="20" placeholder="Enter a name" /></div>' +
+            '<div class="slotBtns"><button class="btn slotPlay">Start New Game</button></div>';
+          const input = row.querySelector(".slotNameInput");
+          row.querySelector(".slotPlay").addEventListener("click", () => startSlot(n, input.value));
+          input.addEventListener("keydown", (e) => {
+            e.stopPropagation();
+            if (e.key === "Enter") startSlot(n, input.value);
+          });
+          input.addEventListener("keyup", (e) => e.stopPropagation());
+        }
+        slotListEl.appendChild(row);
+      }
+    }
+
     document.getElementById("saveBtn").addEventListener("click", () => saveGame(false));
     window.addEventListener("beforeunload", () => saveGame(true));
     let autosaveTimer = 0;
 
-    let paused = false;
+    let paused = true; // frozen on the title screen until a save slot is chosen
     const pauseMenu = document.getElementById("pauseMenu");
     function setPaused(v) {
       paused = v;
@@ -4845,7 +4941,7 @@
         return;
       }
       try {
-        localStorage.removeItem(SAVE_KEY);
+        localStorage.removeItem(slotKey(currentSlot));
       } catch (err) {}
       window.removeEventListener("beforeunload", saveGame);
       saveGame = function () { return false; };
@@ -10510,5 +10606,5 @@
 
     renderBag();
     applyMargotOutfit();
-    loadGame();
+    renderTitleScreen();
     animate();
