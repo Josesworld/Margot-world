@@ -1318,6 +1318,30 @@
     const raycaster = new THREE.Raycaster();
     const mouseNDC = new THREE.Vector2();
 
+    // A panel (arcade, wardrobe, a shop, a chat...) has its own focus/input right now,
+    // so the 3D view's own controls should sit still rather than carry on reading
+    // keys or mouse drags meant for that panel.
+    function uiPanelOpen() {
+      return !!(wardrobeOpen || decorOpen || shopOpen || cabinetOpen || arcadeOpen || talkingTo || gig || dance || trade || quiz || placing || paused);
+    }
+    // Whenever focus leaves this window - most commonly because the Arcade's game
+    // opened in its own iframe and grabbed it - any key or mouse-drag state Margot
+    // was mid-way through gets dropped here. Otherwise a key can get stuck "held
+    // down" forever (since its keyup never reaches us), and a half-finished mouse
+    // drag can snap the camera hard the next time the mouse moves, which is what
+    // made the view flip to looking straight down after leaving the Arcade.
+    function releaseControls() {
+      for (const k in keys) keys[k] = false;
+      isDragging = false;
+      if (document.pointerLockElement) document.exitPointerLock();
+    }
+    window.addEventListener("blur", releaseControls);
+    document.addEventListener("pointerlockchange", () => {
+      shiftLock = document.pointerLockElement === renderer.domElement;
+      crosshairEl.style.display = shiftLock ? "block" : "none";
+      isDragging = false;
+    });
+
     window.addEventListener("keydown", (e) => {
       if (document.activeElement === chatInput) return;
       if (titleScreenEl.style.display !== "none") return;
@@ -1361,14 +1385,9 @@
       if (e.code === "KeyV" && !e.repeat) toggleMicTalk();
       if (e.code === "Escape" && shopOpen) closeShop();
       if (/^Digit[1-9]$/.test(e.code) && !e.repeat) onDigit(Number(e.code.charAt(5)));
-      if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
-        shiftLock = !shiftLock;
-        crosshairEl.style.display = shiftLock ? "block" : "none";
-        if (shiftLock && renderer.domElement.requestPointerLock) {
-          renderer.domElement.requestPointerLock();
-        } else if (!shiftLock && document.pointerLockElement) {
-          document.exitPointerLock();
-        }
+      if ((e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat) {
+        if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+        else if (renderer.domElement.requestPointerLock && !uiPanelOpen()) renderer.domElement.requestPointerLock();
       }
       if (e.code === "KeyE" && !e.repeat) {
         interact();
@@ -1393,7 +1412,8 @@
         lastMouseX = e.clientX;
         lastMouseY = e.clientY;
       } else if (e.button === 0) {
-        // Click to open/close front door
+        // Click to open/close front door, pet the dog, or - like Roblox - just
+        // grab the mouse so moving it looks you around, up/down and all the way round
         mouseNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
         mouseNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(mouseNDC, camera);
@@ -1402,6 +1422,10 @@
         const hits = raycaster.intersectObject(doorMesh);
         if (hits.length > 0 && hits[0].distance < 12) {
           toggleDoor();
+          return;
+        }
+        if (!document.pointerLockElement && renderer.domElement.requestPointerLock && !uiPanelOpen()) {
+          renderer.domElement.requestPointerLock();
         }
       }
     });
@@ -1411,7 +1435,7 @@
     });
 
     window.addEventListener("mousemove", (e) => {
-      if (shiftLock && document.pointerLockElement === renderer.domElement) {
+      if (document.pointerLockElement === renderer.domElement) {
         camYaw -= e.movementX * 0.004;
         camPitch = Math.max(-1.1, Math.min(1.25, camPitch + e.movementY * 0.004));
       } else if (isDragging) {
@@ -2882,7 +2906,7 @@
       addTree(x, z);
       trees.push({ x, z });
     }
-    [[27, 3], [89, 1], [137, 3], [185, 1], [243, 3], [294, 1], [350, 3], [394, 1], [450, -22], [-35, 4], [-78, 3],
+    [[27, 3], [89, 1], [137, 3], [185, 1], [243, 3], [294, 1], [394, 1], [450, -22], [-35, 4], [-78, 3],
      [19, 60], [63, 65], [100, 60], [142, 65], [226, 85], [-21, 65], [-71, 60],
      [350, 58], [372, 76], [394, 56], [412, 85], [430, 65], [362, 90],
      [63, -28], [125, -32], [204, -28], [280, -32], [370, -28],
@@ -4465,7 +4489,7 @@
     };
     const SHOP_LIST = ["mocha", "hotchoc", "cookie"];
     const inventory = [null, null, null, null, null, null, null, null];
-    let coins = Profile.coins || 1000;
+    let coins = Profile.coins || 2000;
     let selectedSlot = 0;
     let eatTimer = 0;
     let speedBoost = 0;
@@ -5026,7 +5050,7 @@
       } else {
         currentSlotName = String(nameForNew || "").trim().slice(0, 20) || "Player " + n;
         try {
-          localStorage.setItem(slotKey(n), JSON.stringify({ v: 1, name: currentSlotName, day: 1, hour: 9, girlblox: 0 }));
+          localStorage.setItem(slotKey(n), JSON.stringify({ v: 1, name: currentSlotName, day: 1, hour: 9, girlblox: 2000 }));
         } catch (err) {}
       }
       titleScreenEl.style.display = "none";
@@ -8123,6 +8147,7 @@
       if (wardrobeOpen) toggleWardrobe(false);
       if (decorOpen) toggleDecor(false);
       if (talkingTo) endConvo();
+      releaseControls(); // the iframe is about to take the keyboard/mouse focus
       arcadeOpen = true;
       arcadePanel.style.display = "block";
       arcadeFrame.src = "arcade/penny-falls.html";
@@ -8132,6 +8157,8 @@
       arcadeOpen = false;
       arcadePanel.style.display = "none";
       arcadeFrame.src = "about:blank";
+      releaseControls(); // clear anything left stuck from while the iframe had focus
+      renderer.domElement.focus();
     }
     document.getElementById("arcadeCloseBtn").addEventListener("click", closeArcade);
     function cabinetMove(step, column) {
@@ -8355,16 +8382,11 @@
     // Wilfred can't be asked to come along like the neighbours (he's always off on his
     // own circuit of the neighbourhood), so instead he pipes up with a random fact or joke
     // wherever he happens to be - he doesn't need an audience.
-    let wilfredTimer = 15 + Math.random() * 20;
-    function updateWilfred(dt) {
-      wilfredTimer -= dt;
-      if (wilfredTimer > 0) return;
-      wilfredTimer = 22 + Math.random() * 18;
-      if (talkingTo || shopOpen || driving) return;
-      const pool = PERSONAS.wilfred.smart;
-      const line = pool[Math.floor(Math.random() * pool.length)];
-      say("wilfred", wilfred.group, 2.6, "Wilfred", line, Math.min(9, 4 + line.length / 22));
-    }
+    // Wilfred used to pipe up on his own, unprompted, every 20-40 seconds from
+    // anywhere on the map - that got relentless, so his facts and jokes now only
+    // come out when Margot actually walks up and talks to him (press E), the
+    // same as every other neighbour.
+    function updateWilfred() {}
 
     // ==================================================================
     // The Neighbourhood Prison and the 20mph speed trap. Fat Daddy is the bobby on duty.

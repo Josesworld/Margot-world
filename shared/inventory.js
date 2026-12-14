@@ -31,7 +31,7 @@
   const Profile = {
     playerId: ensurePlayerId(),
     name: "Margot",
-    coins: 1000,
+    coins: 2000,
     closet: {},
     worn: {},
     squishieBag: {},
