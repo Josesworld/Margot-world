@@ -8380,7 +8380,8 @@
         }
       }
     });
-    function openArcade(src, title) {
+    let arcadeOpenPos = ARCADE_MACHINE; // which machine's position to measure "walked away" against
+    function openArcade(src, title, pos) {
       closeShop();
       toggleBag(false);
       if (wardrobeOpen) toggleWardrobe(false);
@@ -8388,6 +8389,7 @@
       if (talkingTo) endConvo();
       releaseControls(); // the iframe is about to take the keyboard/mouse focus
       arcadeOpen = true;
+      arcadeOpenPos = pos || ARCADE_MACHINE;
       arcadePanel.style.display = "block";
       arcadeFrame.title = title || "Penny Falls";
       arcadeFrame.src = src || "arcade/penny-falls.html";
@@ -10813,8 +10815,8 @@
       else if (target.type === "cabinet") openCabinet(target.cab);
       else if (target.type === "scootoff") stopScooter();
       else if (target.type === "scooter") startScooter();
-      else if (target.type === "arcade") openArcade("arcade/penny-falls.html", "Penny Falls");
-      else if (target.type === "clawmachine") openArcade("arcade/seaside-claw-machine.html", "Seaside Claw Machine");
+      else if (target.type === "arcade") openArcade("arcade/penny-falls.html", "Penny Falls", ARCADE_MACHINE);
+      else if (target.type === "clawmachine") openArcade("arcade/seaside-claw-machine.html", "Seaside Claw Machine", CLAW_MACHINE);
       else if (target.type === "spinwheel") spinWheelInteract();
       else if (target.type === "parcel") openParcel();
       else if (target.type === "cuddles") askAutograph();
@@ -10903,7 +10905,7 @@
       updateSpinWheel(dt);
       if (trade && talkingTo !== trade.npc) closeTrade();
       if (cabinetOpen && Math.hypot(player.position.x - cabCur.x, player.position.z - cabCur.z) > 8) closeCabinet();
-      if (arcadeOpen && Math.hypot(player.position.x - ARCADE_MACHINE.x, player.position.z - ARCADE_MACHINE.z) > 8) closeArcade();
+      if (arcadeOpen && Math.hypot(player.position.x - arcadeOpenPos.x, player.position.z - arcadeOpenPos.z) > 8) closeArcade();
       updateWildlife(dt);
       updateSpooky(dt);
       if (gig) updateGig(dt);
