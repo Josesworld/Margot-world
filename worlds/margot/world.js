@@ -3007,21 +3007,32 @@
           return;
         }
       } else {
-        let turn = 0, climb = 0;
-        if (keys["KeyA"] || keys["ArrowLeft"] || pad.moveX < -0.2) turn -= 1;
-        if (keys["KeyD"] || keys["ArrowRight"] || pad.moveX > 0.2) turn += 1;
+        // Simple, direct controls: Up/Down climb or descend, and Left/Right
+        // actually move the plane that way (strafing sideways), rather than
+        // steering by banking into a slow realistic turn. The nose keeps
+        // pointing the way it took off; banking is just visual feedback.
+        let strafe = 0, climb = 0;
+        if (keys["KeyA"] || keys["ArrowLeft"] || pad.moveX < -0.2) strafe -= 1;
+        if (keys["KeyD"] || keys["ArrowRight"] || pad.moveX > 0.2) strafe += 1;
         if (keys["KeyW"] || keys["ArrowUp"] || pad.moveY < -0.2) climb += 1;
         if (keys["KeyS"] || keys["ArrowDown"] || pad.moveY > 0.2) climb -= 1;
-        planeBank += (turn - planeBank) * Math.min(1, dt * 4);
-        planeHeading -= planeBank * 1.3 * dt;
+        planeBank += (strafe - planeBank) * Math.min(1, dt * 4);
         planeAlt = Math.max(0, Math.min(PLANE_ALT_MAX, planeAlt + climb * 9 * dt));
         planeSpeed = running ? 34 : 22;
         if (planeAlt > 3) hasClimbed = true;
+
+        const fwdX = Math.sin(planeHeading), fwdZ = Math.cos(planeHeading);
+        const rightX = Math.cos(planeHeading), rightZ = -Math.sin(planeHeading);
+        const lateralSpeed = 18;
+        plane.position.x += fwdX * planeSpeed * dt + rightX * strafe * lateralSpeed * dt;
+        plane.position.z += fwdZ * planeSpeed * dt + rightZ * strafe * lateralSpeed * dt;
       }
 
-      const fx = Math.sin(planeHeading), fz = Math.cos(planeHeading);
-      plane.position.x += fx * planeSpeed * dt;
-      plane.position.z += fz * planeSpeed * dt;
+      if (autolanding) {
+        const fx = Math.sin(planeHeading), fz = Math.cos(planeHeading);
+        plane.position.x += fx * planeSpeed * dt;
+        plane.position.z += fz * planeSpeed * dt;
+      }
       plane.position.x = Math.max(BOUNDS.minX + 4, Math.min(BOUNDS.maxX - 4, plane.position.x));
       plane.position.z = Math.max(BOUNDS.minZ + 4, Math.min(BOUNDS.maxZ - 4, plane.position.z));
       plane.position.y = planeAlt;
