@@ -1307,6 +1307,7 @@
     let lastMouseX = 0;
     let lastMouseY = 0;
     let shiftLock = false;
+    let running = false; // toggled by pressing Shift - sprint on/off
 
     const velocity = new THREE.Vector3();
     let onGround = true;
@@ -1385,9 +1386,9 @@
       if (e.code === "KeyV" && !e.repeat) toggleMicTalk();
       if (e.code === "Escape" && shopOpen) closeShop();
       if (/^Digit[1-9]$/.test(e.code) && !e.repeat) onDigit(Number(e.code.charAt(5)));
-      if ((e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat) {
-        if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
-        else if (renderer.domElement.requestPointerLock && !uiPanelOpen()) renderer.domElement.requestPointerLock();
+      if ((e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat && !uiPanelOpen()) {
+        running = !running;
+        toast(running ? "Running!" : "Walking", 1000);
       }
       if (e.code === "KeyE" && !e.repeat) {
         interact();
@@ -10899,7 +10900,7 @@
       const mv = SharedMovement.step(
         { keys, padMoveX: pad.moveX, padMoveY: pad.moveY },
         camYaw,
-        { base: 10.5, boosted: 15.5, scooter: 21, useBoost: speedBoost > 0, useScooter: scooting },
+        { base: 10.5, boosted: 15.5, scooter: 21, useBoost: speedBoost > 0 || running, useScooter: scooting },
         moveLocked
       );
       const moveSpeed = mv.moveSpeed;
